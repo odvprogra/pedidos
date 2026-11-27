@@ -19,8 +19,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Page } from '@core/http/page';
 import { toProblemDetails } from '@core/http/problem-details';
 import { ServerEvents } from '@core/live/server-events';
+import { Clock } from '@core/time/clock';
 import { Alert } from '@shared/ui/alert/alert';
-import { BackLink } from '@shared/ui/back-link/back-link';
 import { SecondaryButton } from '@shared/ui/button/secondary-button';
 import { ConfirmationSlot } from '@shared/ui/confirm-panel/confirmation-slot';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
@@ -28,18 +28,21 @@ import { Announce } from '@shared/ui/live-region/announce';
 import { Announcer } from '@shared/ui/live-region/announcer';
 import { LiveStatus } from '@shared/ui/live-status/live-status';
 import { LoadError } from '@shared/ui/load-error/load-error';
-import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Pagination } from '@shared/ui/pagination/pagination';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { Spinner } from '@shared/ui/spinner/spinner';
 import { NoticeSlot } from '@shared/ui/sticky-notice/notice-slot';
 import { StickyNotice } from '@shared/ui/sticky-notice/sticky-notice';
+import { formatPrice } from '@shared/utils/format-price';
+import { mediaQuery } from '@shared/utils/media-query';
 import { OrderChange, OrderStatus } from '@shared/utils/order-status';
 import { Observable, Subscription } from 'rxjs';
+import { FinishedOrderRow } from '../../components/finished-order-row/finished-order-row';
 import { OrderCard } from '../../components/order-card/order-card';
 import { NewOrderChime } from '../../data-access/new-order-chime';
 import { OrderApi } from '../../data-access/order-api';
 import {
+  BoardColumn,
   ORDER_FILTERS,
   Order,
   OrderAction,
@@ -51,15 +54,17 @@ import {
   emptyCopyFor,
   newOrderMessage,
   newOrdersMessage,
+  todaySummary,
 } from '../../models/order';
 import { describeOrderError, isOrderChanged } from '../../models/order-error';
 import { isNotRegistered } from '../../models/restaurant-error';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 50;
 const BOARD_SIZE = 100;
 const DEFAULT_TITLE = 'Pedidos del restaurante | Pedidos';
 const SOUND_LOCKED = 'Toca el interruptor para activar el sonido.';
 const SOUND_BLOCKED = 'Tu navegador silenció el sonido. Actívalo de nuevo.';
+const WIDE_BOARD = '(min-width: 64rem)';
 
 interface PendingAction {
   orderId: number;
@@ -86,12 +91,11 @@ function withoutId(ids: ReadonlySet<number>, id: number): ReadonlySet<number> {
   imports: [
     Alert,
     Announce,
-    BackLink,
     EmptyState,
+    FinishedOrderRow,
     LiveStatus,
     LoadError,
     OrderCard,
-    PageHeader,
     Pagination,
     SecondaryButton,
     Skeleton,
@@ -111,7 +115,8 @@ export class OrdersPage implements OnInit {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly baseTitle = this.route.snapshot.title ?? DEFAULT_TITLE;
-  private readonly header = viewChild(PageHeader);
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
+  private readonly wide = mediaQuery(WIDE_BOARD);
   private readonly loadError = viewChild(LoadError);
   private readonly orderList = viewChild<ElementRef<HTMLElement>>('orderList');
   private readonly cards = viewChildren(OrderCard);
@@ -134,6 +139,9 @@ export class OrdersPage implements OnInit {
     label: ORDER_FILTERS[filter].label,
   }));
   protected readonly placeholders = [1, 2, 3, 4];
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly now = inject(Clock).now;
+  protected readonly shownColumn = signal<OrderStatus>('PLACED');
   protected readonly filter = signal<OrderFilter>('active');
   protected readonly result = signal<Page<Order> | null>(null);
   protected readonly loading = signal(true);
@@ -150,6 +158,23 @@ export class OrdersPage implements OnInit {
   protected readonly board = computed(() => {
     const result = this.result();
     return this.shownFilter() === 'active' && result ? boardOf(result.items) : null;
+  });
+  protected readonly today = computed(() => {
+    const result = this.result();
+    return this.shownFilter() === 'finished' && result?.page === 0
+      ? todaySummary(result, this.now())
+      : null;
+  });
+  protected readonly todayTiles = computed(() => {
+    const today = this.today();
+    return today
+      ? [
+          { label: 'Completados', value: String(today.completed) },
+          { label: 'Rechazados', value: String(today.rejected) },
+          { label: 'Cancelados', value: String(today.cancelled) },
+          { label: 'Ventas', value: formatPrice(today.sales) },
+        ]
+      : [];
   });
   protected readonly refreshing = signal(false);
   protected readonly retrying = signal(false);
@@ -193,6 +218,15 @@ export class OrdersPage implements OnInit {
     this.filter.set(filter);
     this.notice.clear();
     this.load(0, true);
+  }
+
+  protected pick(status: OrderStatus): void {
+    this.shownColumn.set(status);
+  }
+
+  protected hasFresh(column: BoardColumn): boolean {
+    const fresh = this.freshIds();
+    return column.orders.some((order) => fresh.has(order.id));
   }
 
   protected refresh(): void {
@@ -366,7 +400,7 @@ export class OrdersPage implements OnInit {
         this.retrying.set(false);
         this.finishRefresh(`Lista actualizada: ${countOrdersIn(filter, result.totalItems)}.`);
         if (moveFocus) {
-          this.focusAfterRender(() => this.header()?.focus());
+          this.focusAfterRender(() => this.title().nativeElement.focus());
         }
         this.catchUp();
       },
@@ -451,13 +485,13 @@ export class OrdersPage implements OnInit {
 
   private focusAround(orderId: number | null, place: Place | null): void {
     const card = this.cards().find((candidate) => candidate.order().id === orderId);
-    if (card) {
+    if (card && this.isShown(card.order())) {
       card.focus();
       return;
     }
     const column = place && this.board()?.find((candidate) => candidate.status === place.status);
     if (!place || !column) {
-      this.header()?.focus();
+      this.title().nativeElement.focus();
       return;
     }
     const neighbour = column.orders[Math.min(place.index, column.orders.length - 1)];
@@ -467,6 +501,10 @@ export class OrdersPage implements OnInit {
     } else {
       this.host.nativeElement.querySelector<HTMLElement>(`#column-${place.status}`)?.focus();
     }
+  }
+
+  private isShown(order: Order): boolean {
+    return this.wide() || order.status === this.shownColumn();
   }
 
   private focusAfterRender(focus: () => void): void {

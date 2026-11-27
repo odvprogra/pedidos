@@ -16,15 +16,32 @@ import { Badge } from '@shared/ui/badge/badge';
 import { Button } from '@shared/ui/button/button';
 import { SecondaryButton } from '@shared/ui/button/secondary-button';
 import { ConfirmPanel } from '@shared/ui/confirm-panel/confirm-panel';
-import { OrderStatusBadge } from '@shared/ui/order-status-badge/order-status-badge';
 import { Spinner } from '@shared/ui/spinner/spinner';
-import { formatDateTime } from '@shared/utils/format-date-time';
+import { describeUnits } from '@shared/utils/describe-units';
+import { formatTime } from '@shared/utils/format-date-time';
 import { formatPrice } from '@shared/utils/format-price';
-import { Order, OrderAction, actionsFor, copyFor } from '../../models/order';
+import { ORDER_STATUS_LABELS } from '@shared/utils/order-status';
+import {
+  Order,
+  OrderAction,
+  WaitTone,
+  actionsFor,
+  copyFor,
+  minutesSince,
+  unitsOf,
+  waitLabel,
+  waitTone,
+} from '../../models/order';
+
+const WAIT_TONES: Record<WaitTone, string> = {
+  calm: 'bg-canvas text-muted',
+  late: 'bg-warning-soft text-warning',
+  overdue: 'bg-danger-soft font-extrabold text-danger',
+};
 
 @Component({
   selector: 'app-order-card',
-  imports: [Badge, Button, ConfirmPanel, OrderStatusBadge, SecondaryButton, Spinner],
+  imports: [Badge, Button, ConfirmPanel, SecondaryButton, Spinner],
   templateUrl: './order-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -36,6 +53,7 @@ export class OrderCard {
   private readonly actionButtons = viewChildren<ElementRef<HTMLButtonElement>>('actionButton');
 
   readonly order = input.required<Order>();
+  readonly now = input.required<number>();
   readonly working = input<OrderAction | null>(null);
   readonly locked = input(false);
   readonly fresh = input(false);
@@ -49,11 +67,14 @@ export class OrderCard {
     () => this.confirming() && this.actions().some(({ action }) => action === 'reject'),
   );
   protected readonly unavailable = computed(() => this.working() !== null || this.locked());
-  protected readonly placedAt = computed(() => formatDateTime(this.order().placedAt));
+  protected readonly minutes = computed(() => minutesSince(this.order().placedAt, this.now()));
+  protected readonly wait = computed(() => waitLabel(this.minutes()));
+  protected readonly tone = computed(() => waitTone(this.minutes(), this.order().status));
+  protected readonly waitClasses = computed(() => WAIT_TONES[this.tone()]);
+  protected readonly arrivedAt = computed(() => formatTime(this.order().placedAt));
+  protected readonly statusLabel = computed(() => ORDER_STATUS_LABELS[this.order().status]);
+  protected readonly units = computed(() => describeUnits(unitsOf(this.order())));
   protected readonly total = computed(() => formatPrice(this.order().total));
-  protected readonly items = computed(() =>
-    this.order().items.map((item) => ({ ...item, subtotalLabel: formatPrice(item.subtotal) })),
-  );
   protected readonly headingId = computed(() => `order-${this.order().id}-heading`);
   protected readonly confirmId = computed(() => `order-${this.order().id}-reject`);
   protected readonly rejectQuestion = computed(() => `¿Rechazar el pedido #${this.order().id}?`);

@@ -1,24 +1,84 @@
-<section class="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-  <div class="max-w-3xl">
-    <app-back-link link="..">Mi restaurante</app-back-link>
-
-    <app-page-header
-      class="mt-2"
-      eyebrow="Panel del restaurante"
-      heading="Pedidos"
-      subtitle="Los pedidos nuevos llegan solos. Acéptalos y márcalos listos para que los retiren."
+<section class="mx-auto max-w-6xl px-4 pt-4 pb-6 lg:pt-6">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <h1
+      #title
+      tabindex="-1"
+      class="scroll-mt-24 text-2xl font-extrabold tracking-tight outline-none sm:text-3xl"
     >
+      Pedidos
+    </h1>
+
+    <div
+      role="group"
+      aria-label="Qué pedidos ver"
+      class="order-last flex w-full rounded-xl border border-line bg-surface p-1 sm:order-0 sm:w-auto"
+    >
+      @for (option of filters; track option.filter) {
+        <button
+          type="button"
+          class="min-h-11 flex-1 rounded-lg px-4 text-sm font-bold text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-wait aria-pressed:bg-brand aria-pressed:text-white aria-pressed:hover:text-white sm:flex-none"
+          [attr.aria-pressed]="filter() === option.filter"
+          [attr.aria-disabled]="busy() && filter() !== option.filter"
+          (click)="show(option.filter)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    @if (countLabel(); as count) {
+      <p class="text-sm font-bold text-muted max-sm:sr-only" data-total-orders>{{ count }}</p>
+    }
+
+    <div class="ml-auto flex items-center gap-2">
+      <app-live-status
+        backMessage="De nuevo en vivo. Actualizamos los pedidos."
+        [state]="live.state()"
+        [showLive]="true"
+      />
+      <button
+        type="button"
+        role="switch"
+        aria-label="Sonido de pedidos nuevos"
+        class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        data-chime-switch
+        [class]="
+          soundOn()
+            ? 'border-success/30 bg-success-soft text-success'
+            : 'border-line bg-surface text-muted'
+        "
+        [attr.aria-checked]="soundOn()"
+        [attr.aria-describedby]="soundWarning() ? 'chime-warning' : null"
+        (click)="toggleSound()"
+      >
+        <svg
+          aria-hidden="true"
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.25"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          @if (!soundOn()) {
+            <path d="M3 3l18 18" />
+          }
+        </svg>
+        <span aria-hidden="true" class="hidden sm:inline">Sonido</span>
+      </button>
       <button
         appSecondaryButton
         type="button"
-        class="self-start sm:self-auto"
+        class="min-w-11"
         [working]="refreshing()"
         [attr.aria-disabled]="busy()"
         (click)="refresh()"
       >
         @if (refreshing()) {
           <app-spinner />
-          Actualizando…
+          <span class="max-sm:sr-only">Actualizando…</span>
         } @else {
           <svg
             aria-hidden="true"
@@ -33,76 +93,28 @@
             <path d="M20 11a8 8 0 1 0-2.3 5.6" />
             <path d="M20 4v7h-7" />
           </svg>
-          Actualizar
+          <span class="max-sm:sr-only">Actualizar</span>
         }
       </button>
-    </app-page-header>
-
-    <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <div
-        role="group"
-        aria-label="Qué pedidos ver"
-        class="inline-flex rounded-xl border border-line bg-surface p-1"
-      >
-        @for (option of filters; track option.filter) {
-          <button
-            type="button"
-            class="min-h-11 rounded-lg px-4 text-sm font-bold text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-wait aria-pressed:bg-brand aria-pressed:text-white aria-pressed:hover:text-white"
-            [attr.aria-pressed]="filter() === option.filter"
-            [attr.aria-disabled]="busy() && filter() !== option.filter"
-            (click)="show(option.filter)"
-          >
-            {{ option.label }}
-          </button>
-        }
-      </div>
-      @if (countLabel(); as count) {
-        <p class="text-sm font-bold text-muted" data-total-orders>{{ count }}</p>
-      }
-      <app-live-status
-        backMessage="De nuevo en vivo. Actualizamos los pedidos."
-        [state]="live.state()"
-        [showLive]="true"
-      />
     </div>
-
-    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <button
-        type="button"
-        role="switch"
-        class="relative inline-flex h-11 w-18 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        aria-labelledby="chime-label"
-        [class]="soundOn() ? 'bg-success' : 'bg-muted'"
-        [attr.aria-checked]="soundOn()"
-        [attr.aria-describedby]="soundWarning() ? 'chime-warning' : null"
-        (click)="toggleSound()"
-        data-chime-switch
-      >
-        <span
-          aria-hidden="true"
-          class="size-8 rounded-full bg-surface shadow-md transition-transform motion-reduce:transition-none"
-          [class.translate-x-7]="soundOn()"
-        ></span>
-      </button>
-      <span id="chime-label" class="text-sm font-bold">Sonido de pedidos nuevos</span>
-      @if (soundWarning(); as warning) {
-        <app-alert id="chime-warning" class="w-full" tone="warning" data-chime-blocked>
-          {{ warning }}
-        </app-alert>
-      }
-    </div>
-    <p class="sr-only" aria-live="polite" data-refresh-announcement>{{ announcement() }}</p>
-
-    @for (shown of notice.shown(); track shown.id) {
-      <app-sticky-notice class="mt-4" [tone]="shown.tone" (dismissed)="notice.clear()">
-        {{ shown.message }}
-      </app-sticky-notice>
-    }
   </div>
+
+  @if (soundWarning(); as warning) {
+    <app-alert id="chime-warning" class="mt-3 block" tone="warning" data-chime-blocked>
+      {{ warning }}
+    </app-alert>
+  }
+  <p class="sr-only" aria-live="polite" data-refresh-announcement>{{ announcement() }}</p>
+
+  @for (shown of notice.shown(); track shown.id) {
+    <app-sticky-notice class="mt-3" [tone]="shown.tone" (dismissed)="notice.clear()">
+      {{ shown.message }}
+    </app-sticky-notice>
+  }
 
   @if (problem(); as problem) {
     <app-load-error
-      class="mt-6 block max-w-3xl"
+      class="mt-4 block max-w-3xl"
       heading="No pudimos cargar los pedidos"
       [message]="problem"
       [retrying]="retrying()"
@@ -111,7 +123,7 @@
   } @else if (result(); as result) {
     @if (result.items.length === 0) {
       <app-empty-state
-        class="mt-6 block max-w-3xl"
+        class="mt-4 block max-w-3xl"
         [heading]="empty().heading"
         [message]="empty().message"
       >
@@ -133,39 +145,80 @@
       </app-empty-state>
     } @else if (board(); as board) {
       <div
+        role="group"
+        aria-label="Qué estado ver"
+        class="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1 lg:hidden"
+        data-status-tabs
+      >
+        @for (column of board; track column.status) {
+          <button
+            type="button"
+            class="relative min-h-14 rounded-lg px-1 py-1.5 text-center text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:bg-brand aria-pressed:text-white aria-pressed:hover:text-white"
+            [attr.aria-pressed]="shownColumn() === column.status"
+            [attr.data-tab]="column.status"
+            (click)="pick(column.status)"
+          >
+            <span class="block text-lg leading-none font-extrabold tabular-nums">
+              {{ column.orders.length }}
+            </span>
+            <span class="mt-1 block text-xs leading-tight font-bold">{{ column.heading }}</span>
+            @if (hasFresh(column) && shownColumn() !== column.status) {
+              <span
+                aria-hidden="true"
+                class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-brand"
+                data-fresh-dot
+              ></span>
+              <span class="sr-only">, hay nuevos</span>
+            }
+          </button>
+        }
+      </div>
+
+      <div
         #orderList
-        class="mt-6 grid gap-8 transition-opacity md:grid-cols-2 md:gap-4 lg:grid-cols-4"
+        class="mt-4 transition-opacity lg:grid lg:grid-cols-4 lg:gap-3"
         [class.opacity-60]="loading()"
         [attr.aria-busy]="loading()"
       >
         @for (column of board; track column.status) {
-          <section data-column>
+          <section
+            data-column
+            class="flex-col lg:flex lg:h-board lg:min-h-96 lg:rounded-2xl lg:bg-line/50 lg:p-2"
+            [class]="shownColumn() === column.status ? 'flex' : 'hidden'"
+          >
             <h2
               tabindex="-1"
-              class="flex scroll-mt-44 items-center gap-2 text-sm font-extrabold tracking-wide text-muted uppercase outline-none"
+              class="flex scroll-mt-44 items-center gap-2 px-1 pb-3 text-sm font-extrabold tracking-wide text-muted uppercase outline-none lg:pb-2"
               [id]="'column-' + column.status"
             >
               {{ column.heading }}
               <span
                 aria-hidden="true"
-                class="rounded-full bg-line px-2 py-0.5 text-xs text-ink"
+                class="rounded-full px-2 py-0.5 text-xs"
                 data-column-count
+                [class]="
+                  hasFresh(column) ? 'bg-brand text-white' : 'bg-line text-ink lg:bg-surface'
+                "
                 >{{ column.orders.length }}</span
               >
               <span class="sr-only">, {{ column.orders.length }}</span>
             </h2>
             @if (column.orders.length === 0) {
               <p
-                class="mt-3 rounded-2xl border-2 border-dashed border-line px-4 py-6 text-center text-sm text-muted"
+                class="rounded-2xl border-2 border-dashed border-line px-4 py-6 text-center text-sm text-muted lg:border-muted/30"
               >
                 Ninguno por ahora
               </p>
             } @else {
-              <ul role="list" class="mt-3 grid gap-4">
+              <ul
+                role="list"
+                class="grid content-start gap-3 md:max-lg:grid-cols-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"
+              >
                 @for (order of column.orders; track order.id) {
                   <li>
                     <app-order-card
                       [order]="order"
+                      [now]="now()"
                       [fresh]="freshIds().has(order.id)"
                       [working]="workingOn(order)"
                       [locked]="busy()"
@@ -181,58 +234,101 @@
         }
       </div>
     } @else {
-      <div class="max-w-3xl">
-        <h2 class="sr-only">Pedidos terminados</h2>
-        <ul
-          #orderList
-          role="list"
-          class="mt-6 grid gap-4 transition-opacity"
-          [class.opacity-60]="loading()"
-          [attr.aria-busy]="loading()"
+      @if (today(); as today) {
+        <section class="mt-4" aria-labelledby="today-title" data-today>
+          <h2 id="today-title" class="text-sm font-extrabold tracking-wide text-muted uppercase">
+            Hoy
+          </h2>
+          @if (today.completed + today.rejected + today.cancelled === 0) {
+            <p class="mt-2 text-sm text-muted">Hoy todavía no terminaste pedidos.</p>
+          } @else {
+            <dl class="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
+              @for (tile of todayTiles(); track tile.label) {
+                <div class="rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm">
+                  <dt class="text-sm font-semibold text-muted">{{ tile.label }}</dt>
+                  <dd class="mt-0.5 text-xl font-extrabold tabular-nums">{{ tile.value }}</dd>
+                </div>
+              }
+            </dl>
+            @if (!today.coversWholeDay) {
+              <p class="mt-2 text-sm text-muted">
+                Cuenta solo los {{ pageSize }} pedidos de esta página.
+              </p>
+            }
+          }
+        </section>
+      }
+
+      <h2 class="sr-only">Pedidos terminados</h2>
+      <div
+        class="mt-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition-opacity"
+        [class.opacity-60]="loading()"
+      >
+        <div
+          aria-hidden="true"
+          class="hidden gap-4 border-b border-line bg-canvas px-4 py-2.5 text-xs font-extrabold tracking-wide text-muted uppercase md:grid md:grid-cols-finished-orders"
         >
+          <span>Pedido</span>
+          <span>Fecha</span>
+          <span>Productos</span>
+          <span class="text-right">Total</span>
+          <span>Estado</span>
+        </div>
+        <ul #orderList role="list" class="divide-y divide-line" [attr.aria-busy]="loading()">
           @for (order of result.items; track order.id) {
             <li>
-              <app-order-card
-                [order]="order"
-                [working]="workingOn(order)"
-                [locked]="busy()"
-                [confirming]="confirmation.isOpen(order.id)"
-                (confirmingChange)="confirmation.set(order.id, $event)"
-                (acted)="run(order, $event)"
-              />
+              <app-finished-order-row [order]="order" />
             </li>
           }
         </ul>
+      </div>
 
-        @if (result.totalPages > 1) {
-          <app-pagination
-            class="mt-8 block"
-            [page]="result.page"
-            [totalPages]="result.totalPages"
-            [disabled]="busy()"
-            (pageChange)="goTo($event)"
-          />
+      @if (result.totalPages > 1) {
+        <app-pagination
+          class="mt-6 block"
+          [page]="result.page"
+          [totalPages]="result.totalPages"
+          [disabled]="busy()"
+          (pageChange)="goTo($event)"
+        />
+      }
+    }
+  } @else {
+    <span class="sr-only" appAnnounce>Cargando los pedidos…</span>
+    @if (filter() === 'active') {
+      <div class="mt-4 grid grid-cols-4 gap-1 lg:hidden" aria-hidden="true">
+        @for (placeholder of placeholders; track placeholder) {
+          <div appSkeleton class="h-14 rounded-lg"></div>
+        }
+      </div>
+      <div class="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        @for (placeholder of placeholders; track placeholder) {
+          <div
+            class="overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-sm"
+            [class.max-md:hidden]="placeholder > 2"
+            [class.max-lg:hidden]="placeholder > 2"
+          >
+            <div class="flex items-center justify-between">
+              <div appSkeleton class="h-5 w-24 rounded"></div>
+              <div appSkeleton class="h-5 w-16 rounded-full"></div>
+            </div>
+            <div class="mt-3 grid gap-2">
+              <div appSkeleton class="h-4 w-40 max-w-full rounded"></div>
+              <div appSkeleton class="h-4 w-32 rounded"></div>
+            </div>
+            <div appSkeleton class="mt-3 h-11 rounded-xl"></div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="mt-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+        @for (placeholder of placeholders; track placeholder) {
+          <div class="grid gap-2 border-b border-line px-4 py-3 last:border-b-0">
+            <div appSkeleton class="h-4 w-48 max-w-full rounded"></div>
+            <div appSkeleton class="h-3.5 w-64 max-w-full rounded"></div>
+          </div>
         }
       </div>
     }
-  } @else {
-    <div
-      class="mt-6 grid gap-4"
-      [class]="filter() === 'active' ? 'md:grid-cols-2 lg:grid-cols-4' : 'max-w-3xl'"
-    >
-      <span class="sr-only" appAnnounce>Cargando los pedidos…</span>
-      @for (placeholder of placeholders; track placeholder) {
-        <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-          <div class="flex items-center justify-between border-b border-line bg-canvas px-5 py-4">
-            <div appSkeleton class="h-5 w-28 rounded"></div>
-            <div appSkeleton class="h-5 w-20 rounded-full"></div>
-          </div>
-          <div class="grid gap-3 px-5 py-4">
-            <div appSkeleton class="h-4 w-48 max-w-full rounded"></div>
-            <div appSkeleton class="h-4 w-36 rounded"></div>
-          </div>
-        </div>
-      }
-    </div>
   }
 </section>

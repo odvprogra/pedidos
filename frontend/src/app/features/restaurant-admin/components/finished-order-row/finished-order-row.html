@@ -1,0 +1,25 @@
+<article
+  class="flex flex-col gap-1 px-4 py-3 md:grid md:grid-cols-finished-orders md:items-center md:gap-4"
+  [attr.aria-labelledby]="headingId()"
+>
+  <div class="flex items-center justify-between gap-3 md:contents">
+    <h3 class="font-extrabold whitespace-nowrap md:order-1" [id]="headingId()">
+      Pedido #{{ order().id }}
+    </h3>
+    <span class="flex items-center gap-3 md:contents">
+      <span class="font-extrabold whitespace-nowrap md:order-4 md:text-right" data-total>
+        <span class="sr-only">Total: </span>{{ total() }}
+      </span>
+      <span class="md:order-5">
+        <app-order-status-badge size="sm" data-status [status]="order().status" />
+      </span>
+    </span>
+  </div>
+  <p class="flex min-w-0 gap-1.5 text-sm text-muted md:contents">
+    <time class="whitespace-nowrap md:order-2" [attr.datetime]="order().placedAt">
+      {{ placedAt() }}
+    </time>
+    <span aria-hidden="true" class="md:hidden">·</span>
+    <span class="line-clamp-1 wrap-anywhere md:order-3 md:text-ink" data-items>{{ items() }}</span>
+  </p>
+</article>

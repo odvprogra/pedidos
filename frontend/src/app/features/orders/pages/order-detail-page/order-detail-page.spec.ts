@@ -485,6 +485,8 @@ describe('OrderDetailPage', () => {
       expect(
         page().querySelector('[data-ready-panel]')?.textContent?.replace(/\s+/g, ' '),
       ).toContain('¡Tu pedido está listo! Retíralo en La Casona y págalo en el local.');
+      expect(page().querySelector('[data-pickup-number]')?.textContent?.trim()).toBe('#42');
+      expect(page().querySelector('[data-status]')?.classList).toContain('sr-only');
       expect(page().querySelector('[data-hint]')).toBeNull();
       expect(announced()).toEqual(['¡Tu pedido #42 está listo! Retíralo en La Casona.']);
       expect(TestBed.inject(Title).getTitle()).toBe('¡Listo! Pedido #42 | Pedidos');

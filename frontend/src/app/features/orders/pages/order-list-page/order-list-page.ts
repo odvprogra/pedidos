@@ -13,10 +13,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { CART_PATH } from '@core/cart/cart-paths';
+import { CartStore } from '@core/cart/cart-store';
 import { Page } from '@core/http/page';
 import { toProblemDetails } from '@core/http/problem-details';
 import { ServerEvents } from '@core/live/server-events';
 import { Button } from '@shared/ui/button/button';
+import { ConfirmationSlot } from '@shared/ui/confirm-panel/confirmation-slot';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { Announce } from '@shared/ui/live-region/announce';
 import { Announcer } from '@shared/ui/live-region/announcer';
@@ -26,11 +29,22 @@ import { CountPill } from '@shared/ui/page-header/count-pill';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Pagination } from '@shared/ui/pagination/pagination';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { NoticeSlot } from '@shared/ui/sticky-notice/notice-slot';
+import { StickyNotice } from '@shared/ui/sticky-notice/sticky-notice';
 import { OrderChange } from '@shared/utils/order-status';
-import { Subscription } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { OrderRow } from '../../components/order-row/order-row';
+import { MenuApi } from '../../data-access/menu-api';
 import { OrderApi } from '../../data-access/order-api';
-import { Order, countOrders, liveChangeMessage } from '../../models/order';
+import {
+  MenuRestaurant,
+  Order,
+  countOrders,
+  listNames,
+  liveChangeMessage,
+  reorderPlan,
+  splitOrders,
+} from '../../models/order';
 import { describeOrderError } from '../../models/order-error';
 
 const PAGE_SIZE = 10;
@@ -49,12 +63,16 @@ const PAGE_SIZE = 10;
     PageHeader,
     Pagination,
     Skeleton,
+    StickyNotice,
   ],
   templateUrl: './order-list-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderListPage implements OnInit {
   private readonly orderApi = inject(OrderApi);
+  private readonly menuApi = inject(MenuApi);
+  private readonly cart = inject(CartStore);
+  private readonly router = inject(Router);
   private readonly announcer = inject(Announcer);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -77,6 +95,11 @@ export class OrderListPage implements OnInit {
   protected readonly problem = signal<string | null>(null);
   protected readonly retrying = signal(false);
   protected readonly totalLabel = computed(() => countOrders(this.result()?.totalItems ?? 0));
+  protected readonly sections = computed(() => splitOrders(this.result()?.items ?? []));
+  protected readonly reordering = signal<number | null>(null);
+  protected readonly cartRestaurant = computed(() => this.cart.restaurant()?.name ?? null);
+  protected readonly notice = new NoticeSlot();
+  protected readonly confirmation = new ConfirmationSlot();
 
   constructor() {
     this.live.messages$.pipe(takeUntilDestroyed()).subscribe((change) => this.hear(change));
@@ -92,6 +115,57 @@ export class OrderListPage implements OnInit {
     if (!this.loading()) {
       this.load(page, true);
     }
+  }
+
+  protected reorder(order: Order, confirmed: boolean): void {
+    if (this.reordering() !== null) {
+      return;
+    }
+    if (!confirmed && this.cart.count() > 0) {
+      this.confirmation.set(order.id, true);
+      return;
+    }
+    this.confirmation.close();
+    this.notice.clear();
+    this.reordering.set(order.id);
+    forkJoin({
+      restaurant: this.menuApi.restaurant(order.restaurantId),
+      menu: this.menuApi.menu(order.restaurantId),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ restaurant, menu }) => {
+          this.reordering.set(null);
+          if (!restaurant.open) {
+            this.notice.show('warning', `${restaurant.name} está cerrado ahora. Prueba más tarde.`);
+            return;
+          }
+          const plan = reorderPlan(order, menu);
+          if (plan.lines.length === 0) {
+            this.notice.show('warning', 'Ninguno de esos productos está disponible ahora.');
+            return;
+          }
+          this.fillCart(restaurant, plan.lines);
+          if (plan.missing.length === 0) {
+            this.router.navigateByUrl(CART_PATH);
+            return;
+          }
+          const missing = listNames(plan.missing);
+          const verb =
+            plan.missing.length === 1 ? 'ya no está disponible' : 'ya no están disponibles';
+          this.notice.show('warning', `Agregamos lo demás a tu carrito. ${missing} ${verb}.`);
+        },
+        error: (error: unknown) => {
+          this.reordering.set(null);
+          const problem = toProblemDetails(error);
+          this.notice.show(
+            'danger',
+            problem.status === 404
+              ? `${order.restaurantName} ya no está disponible.`
+              : problem.detail,
+          );
+        },
+      });
   }
 
   protected retry(): void {
@@ -173,6 +247,21 @@ export class OrderListPage implements OnInit {
           }
         },
       });
+  }
+
+  private fillCart(
+    restaurant: MenuRestaurant,
+    lines: { product: { id: number; name: string; price: number }; quantity: number }[],
+  ): void {
+    const place = { id: restaurant.id, name: restaurant.name, address: restaurant.address };
+    lines.forEach((line, index) => {
+      if (index === 0) {
+        this.cart.replaceWith(place, line.product);
+      } else {
+        this.cart.add(place, line.product);
+      }
+      this.cart.setQuantity(line.product.id, line.quantity);
+    });
   }
 
   private focusIsInList(): boolean {

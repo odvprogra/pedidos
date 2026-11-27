@@ -9,7 +9,7 @@
     class="grid size-11 place-items-center rounded-l-xl text-brand transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent"
     data-decrease
     [attr.aria-disabled]="locked() || (atMinimum() && !removable())"
-    (click)="decrease()"
+    (click)="decrease($event)"
   >
     @if (removes()) {
       <svg

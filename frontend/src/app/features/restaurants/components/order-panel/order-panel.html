@@ -7,9 +7,16 @@
 
   @if (mode() === 'staff') {
     <p class="mt-2 text-sm text-muted">Solo las cuentas de cliente pueden hacer pedidos.</p>
+  } @else if (otherRestaurant(); as other) {
+    <p class="mt-2 text-sm text-muted">Tu carrito tiene productos de {{ other }}.</p>
+    <a appSecondaryButton class="mt-3 w-full" [routerLink]="cartPath">Ver carrito</a>
   } @else if (lines().length === 0) {
     <p class="mt-2 text-sm text-muted">
-      Todavía no agregaste nada. Toca + en un producto para empezar.
+      @if (open()) {
+        Todavía no agregaste nada. Toca + en un producto para empezar.
+      } @else {
+        No recibe pedidos hasta que abra.
+      }
     </p>
   } @else {
     <ul role="list" class="mt-3 grid gap-2 text-sm">

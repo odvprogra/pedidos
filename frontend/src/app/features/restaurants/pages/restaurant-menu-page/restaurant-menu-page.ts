@@ -50,6 +50,7 @@ type PageState =
 
 const MENU_TITLE = 'Menú | Pedidos';
 const CATEGORY_TOP_OFFSET = 136;
+const JUMP_SETTLE_MS = 700;
 const MISSING_TITLE = 'Restaurante no encontrado | Pedidos';
 
 @Component({
@@ -87,6 +88,7 @@ export class RestaurantMenuPage {
     inject(Router).currentNavigation()?.previousNavigation,
   );
   private request: Subscription | null = null;
+  private jumping: ReturnType<typeof setTimeout> | null = null;
   private loads = 0;
 
   readonly id = input.required<string>();
@@ -124,7 +126,12 @@ export class RestaurantMenuPage {
       const id = this.id();
       untracked(() => this.load(id, this.loads > 0 || this.arrivedFromAnotherPage));
     });
-    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      this.request?.unsubscribe();
+      if (this.jumping !== null) {
+        clearTimeout(this.jumping);
+      }
+    });
     if (typeof window !== 'undefined') {
       fromEvent(window, 'scroll', { passive: true })
         .pipe(
@@ -145,6 +152,7 @@ export class RestaurantMenuPage {
       return;
     }
     this.activeCategory.set(categoryId);
+    this.holdScrollSpy();
     title.scrollIntoView?.({ behavior: this.motion(), block: 'start' });
     title.focus({ preventScroll: true });
   }
@@ -188,12 +196,24 @@ export class RestaurantMenuPage {
     );
   }
 
+  private holdScrollSpy(): void {
+    if (this.jumping !== null) {
+      clearTimeout(this.jumping);
+    }
+    this.jumping = setTimeout(() => (this.jumping = null), JUMP_SETTLE_MS);
+  }
+
   private followScroll(): void {
     const state = this.state();
-    if (state.status !== 'ready' || state.catalog.categories.length < 2) {
+    if (state.status !== 'ready' || state.catalog.categories.length < 2 || this.jumping !== null) {
       return;
     }
     const categories = state.catalog.categories;
+    const page = document.documentElement;
+    if (window.innerHeight + window.scrollY >= page.scrollHeight - 2) {
+      this.activeCategory.set(categories[categories.length - 1].id);
+      return;
+    }
     const tops = categories.map(
       (category) =>
         this.host.nativeElement.querySelector(`#category-${category.id}`)?.getBoundingClientRect()

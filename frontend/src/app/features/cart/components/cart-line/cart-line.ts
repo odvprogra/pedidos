@@ -30,7 +30,7 @@ export class CartLine {
   protected readonly subtotal = computed(() => formatPrice(lineSubtotal(this.item())));
 
   focusStepper(): void {
-    this.stepper().focusDecrease();
+    this.stepper().focusIncrease();
   }
 
   protected changeQuantity(quantity: number): void {

@@ -29,6 +29,7 @@ export class MenuItem {
   private readonly injector = inject(Injector);
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   private readonly stepper = viewChild(QuantityStepper);
+  private readonly name = viewChild.required<ElementRef<HTMLElement>>('name');
 
   readonly product = input.required<Product>();
   readonly canOrder = input(false);
@@ -89,8 +90,13 @@ export class MenuItem {
   }
 
   protected remove(): void {
+    const canAddAgain = this.orderable();
     this.removed.emit();
-    this.focusAddButton();
+    if (canAddAgain) {
+      this.focusAddButton();
+    } else {
+      afterNextRender(() => this.name().nativeElement.focus(), { injector: this.injector });
+    }
   }
 
   private focusStepper(): void {

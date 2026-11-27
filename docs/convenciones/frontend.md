@@ -211,12 +211,14 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
   restaurante cerrado se puede bajar o quitar, pero no sumar.
 - Lo que cambia el carrito sin cambiar de pantalla (agregar, cambiar una cantidad, quitar) se anuncia
   en una región `aria-live="polite"` fija de la página ("Agregaste Silpancho al carrito. Tienes 3
-  productos."), no con un aviso visible. Al quitar una línea, el foco pasa al control de cantidad
-  de la siguiente, o al de la anterior si era la última; con el carrito vacío, al título.
+  productos."), no con un aviso visible. Al quitar una línea, el foco pasa al "+" de la siguiente,
+  o al de la anterior si era la última; con el carrito vacío, al título. El tacho ignora el segundo
+  toque de un doble toque, para no quitar dos cosas sin querer.
 - Un menú con dos categorías o más muestra sus categorías en chips fijos bajo el header
   (`nav` "Categorías del menú"). Tocar un chip lleva la categoría arriba y le pasa el foco a su
   título; el chip de la categoría que se está viendo lleva `aria-current="true"` y se actualiza al
-  desplazarse (`activeSection`), sin mover el foco. En escritorio, el pedido se ve al lado del menú
+  desplazarse (`activeSection`), sin mover el foco. Al llegar al final de la página se marca la
+  última, y después de tocar un chip el seguimiento espera a que termine el desplazamiento. En escritorio, el pedido se ve al lado del menú
   en `app-order-panel`, con sus líneas, el total y "Ver carrito".
 - En el carrito del celular, el total y "Confirmar pedido" (o "Ingresar para confirmar") van en una
   barra fija abajo: es el mismo botón del resumen, que debajo de `lg` pasa a ser fijo.

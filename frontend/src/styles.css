@@ -53,7 +53,11 @@
   }
 
   html:has([data-cart-bar]) {
-    @apply scroll-pb-24 lg:scroll-pb-0;
+    @apply scroll-pb-32 lg:scroll-pb-0;
+  }
+
+  html:has([data-category-nav]) {
+    @apply scroll-pt-36;
   }
 
   html:has([data-tab-bar]) {

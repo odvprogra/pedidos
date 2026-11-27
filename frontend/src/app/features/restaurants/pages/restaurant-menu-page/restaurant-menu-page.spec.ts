@@ -396,6 +396,25 @@ describe('RestaurantMenuPage', () => {
       expect(document.activeElement?.textContent?.trim()).toBe('Bebidas');
     });
 
+    it('marks the last category once the page reaches the bottom', async () => {
+      await open('4');
+      await respond();
+      const chips = Array.from(
+        page().querySelectorAll<HTMLButtonElement>('nav[aria-label="Categorías del menú"] button'),
+      );
+      Object.defineProperty(document.documentElement, 'scrollHeight', {
+        configurable: true,
+        value: window.innerHeight,
+      });
+
+      window.dispatchEvent(new Event('scroll'));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await fixture.whenStable();
+
+      expect(chips[1].getAttribute('aria-current')).toBe('true');
+      Reflect.deleteProperty(document.documentElement, 'scrollHeight');
+    });
+
     it('leaves out the categories when there is only one', async () => {
       await open('4');
       await respond(LA_CASONA, { categories: [MENU.categories[0]] });
@@ -494,6 +513,38 @@ describe('RestaurantMenuPage', () => {
       expect(announcement()).toBe('Quitaste Silpancho. Tu carrito quedó vacío.');
       expect(stepperOf('Silpancho')).toBeNull();
       expect(document.activeElement).toBe(addButtonOf('Silpancho'));
+    });
+
+    it('tells in the order panel when the cart belongs to another restaurant', async () => {
+      TestBed.inject(CartStore).add(
+        { id: 7, name: 'El Fogón', address: 'Av. Banzer 120' },
+        { id: 20, name: 'Napolitana', price: 70 },
+      );
+      await open('4');
+      await respond();
+
+      expect(panel()).toContain('Tu carrito tiene productos de El Fogón.');
+    });
+
+    it('says in the order panel that a closed restaurant takes no orders', async () => {
+      await open('4');
+      await respond({ ...LA_CASONA, open: false });
+
+      expect(panel()).toContain('No recibe pedidos hasta que abra.');
+    });
+
+    it('takes the focus to the name of a product removed while it cannot be added again', async () => {
+      TestBed.inject(CartStore).add(
+        { id: 4, name: 'La Casona', address: 'Calle Sucre 245' },
+        { id: 10, name: 'Silpancho', price: 45 },
+      );
+      await open('4');
+      await respond({ ...LA_CASONA, open: false });
+
+      await press('Silpancho', 'decrease');
+
+      expect(TestBed.inject(CartStore).count()).toBe(0);
+      expect(document.activeElement?.textContent?.trim()).toBe('Silpancho');
     });
 
     it('shows the order with its lines beside the menu on a wide screen', async () => {

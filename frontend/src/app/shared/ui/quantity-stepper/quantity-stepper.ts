@@ -41,8 +41,8 @@ export class QuantityStepper {
     this.decreaseButton().nativeElement.focus();
   }
 
-  protected decrease(): void {
-    if (this.locked()) {
+  protected decrease(event: MouseEvent): void {
+    if (this.locked() || (this.removes() && event.detail > 1)) {
       return;
     }
     if (this.removes()) {

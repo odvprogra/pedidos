@@ -11,10 +11,10 @@
         @if (page.catalog.categories.length > 1) {
           <nav
             aria-label="Categorías del menú"
-            class="sticky top-14 z-5 -mx-4 bg-canvas px-4 py-2 md:top-16 lg:mx-0 lg:px-0"
+            class="sticky top-14 z-5 -mx-4 bg-canvas px-3 py-1 md:top-16 lg:-mx-1 lg:px-0"
             data-category-nav
           >
-            <ul #chipRail role="list" class="flex gap-2 overflow-x-auto pb-1">
+            <ul #chipRail role="list" class="flex gap-2 overflow-x-auto p-1">
               @for (category of page.catalog.categories; track category.id) {
                 <li class="shrink-0">
                   <button
@@ -91,6 +91,8 @@
           [total]="panelTotal()"
           [address]="page.restaurant.address"
           [mode]="canOrder() ? 'customer' : 'staff'"
+          [open]="page.restaurant.open"
+          [otherRestaurant]="otherRestaurant()"
         />
       </aside>
     </div>

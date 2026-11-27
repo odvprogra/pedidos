@@ -2,7 +2,13 @@
   <div class="flex items-start gap-4">
     <div class="min-w-0 flex-1">
       <h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold">
-        <span class="wrap-anywhere" [id]="nameId()" [class.text-muted]="!product().available">
+        <span
+          #name
+          tabindex="-1"
+          class="wrap-anywhere outline-none"
+          [id]="nameId()"
+          [class.text-muted]="!product().available"
+        >
           {{ product().name }}
         </span>
         @if (!product().available) {
@@ -40,7 +46,7 @@
       <div class="relative shrink-0" [class.pb-3]="product().imageUrl && canOrder() && !inCart()">
         @if (product().imageUrl; as imageUrl) {
           <app-cover-image
-            class="relative block size-24 overflow-hidden rounded-xl bg-canvas"
+            class="relative block size-24 overflow-hidden rounded-xl bg-line"
             data-image
             [class.grayscale]="!product().available"
             [src]="imageUrl"

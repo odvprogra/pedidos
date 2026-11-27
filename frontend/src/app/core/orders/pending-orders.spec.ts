@@ -89,6 +89,18 @@ describe('PendingOrders', () => {
     expect(pending.count()).toBe(0);
   });
 
+  it('keeps the last count when counting again fails', () => {
+    pending.watch();
+    answer(3);
+    const source = events.latest(EVENTS_URL);
+    source.connect();
+
+    source.emit('order', { orderId: 9, status: 'PLACED' });
+    httpTesting.expectOne(COUNT_URL).flush({ status: 500 }, { status: 500, statusText: 'Error' });
+
+    expect(pending.count()).toBe(3);
+  });
+
   it('closes the channel and forgets the count when it stops', () => {
     pending.watch();
     answer(5);

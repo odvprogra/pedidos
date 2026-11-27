@@ -104,14 +104,22 @@ export interface BoardColumn {
   status: OrderStatus;
   heading: string;
   tab: string;
+  empty: string;
   orders: Order[];
 }
 
-const BOARD_COLUMNS: { status: OrderStatus; heading: string; tab: string }[] = [
-  { status: 'PLACED', heading: 'Pendientes', tab: 'Pendientes' },
-  { status: 'ACCEPTED', heading: 'Aceptados', tab: 'Aceptados' },
-  { status: 'IN_PREPARATION', heading: 'En preparación', tab: 'Preparando' },
-  { status: 'READY', heading: 'Listos', tab: 'Listos' },
+const NOTHING_YET = 'Ninguno por ahora';
+
+const BOARD_COLUMNS: Omit<BoardColumn, 'orders'>[] = [
+  {
+    status: 'PLACED',
+    heading: 'Pendientes',
+    tab: 'Pendientes',
+    empty: 'Sin pedidos por aceptar. Te avisamos con un sonido cuando llegue uno.',
+  },
+  { status: 'ACCEPTED', heading: 'Aceptados', tab: 'Aceptados', empty: NOTHING_YET },
+  { status: 'IN_PREPARATION', heading: 'En preparación', tab: 'Preparando', empty: NOTHING_YET },
+  { status: 'READY', heading: 'Listos', tab: 'Listos', empty: NOTHING_YET },
 ];
 
 function oldestFirst(first: Order, second: Order): number {

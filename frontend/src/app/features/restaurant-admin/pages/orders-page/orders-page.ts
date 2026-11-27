@@ -499,7 +499,8 @@ export class OrdersPage implements OnInit {
     if (neighbourCard) {
       neighbourCard.focus();
     } else {
-      this.host.nativeElement.querySelector<HTMLElement>(`#column-${place.status}`)?.focus();
+      const target = this.wide() ? `#column-${place.status}` : `[data-tab="${place.status}"]`;
+      this.host.nativeElement.querySelector<HTMLElement>(target)?.focus();
     }
   }
 

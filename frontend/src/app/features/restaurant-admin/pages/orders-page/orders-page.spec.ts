@@ -317,7 +317,7 @@ describe('OrdersPage', () => {
       await showFinished(pageOf(today, 0, 60, 2));
 
       expect(page().querySelector('[data-today]')?.textContent).toContain(
-        'Cuenta solo los 50 pedidos de esta página.',
+        'El resumen cuenta los últimos 50 pedidos; hoy terminaste más.',
       );
 
       button('Siguiente').click();
@@ -646,6 +646,18 @@ describe('OrdersPage', () => {
 
       expect(shownColumns()).toEqual(['Pendientes']);
       expect(document.activeElement).toBe(button('Rechazar', card(44)));
+    });
+
+    it('takes the focus to the tab when its last order leaves', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+
+      button('Aceptar', card(43)).click();
+      await stable();
+      httpTesting.expectOne(`${ORDERS_URL}/43/accept`).flush(order(43, 'ACCEPTED'));
+      await stable();
+
+      expect(document.activeElement).toBe(tab('PLACED'));
+      expect(text()).toContain('Sin pedidos por aceptar.');
     });
 
     it('marks the pending tab when a new order arrives while another tab is open', async () => {

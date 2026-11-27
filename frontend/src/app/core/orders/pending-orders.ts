@@ -57,7 +57,6 @@ export class PendingOrders {
         },
         error: () => {
           this.request = null;
-          this.current.set(null);
         },
       });
   }

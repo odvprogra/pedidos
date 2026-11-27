@@ -1,4 +1,7 @@
-<section class="mx-auto max-w-6xl px-4 pt-4 pb-6 lg:pt-6">
+<section
+  class="mx-auto max-w-6xl px-4 pt-4 pb-6 lg:pt-6"
+  [class]="board() ? 'lg:flex lg:h-below-header lg:flex-col' : ''"
+>
   <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
     <h1
       #title
@@ -26,7 +29,7 @@
       }
     </div>
     @if (countLabel(); as count) {
-      <p class="text-sm font-bold text-muted max-sm:sr-only" data-total-orders>{{ count }}</p>
+      <p class="text-sm font-bold text-muted max-lg:sr-only" data-total-orders>{{ count }}</p>
     }
 
     <div class="ml-auto flex items-center gap-2">
@@ -60,10 +63,13 @@
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-          @if (!soundOn()) {
-            <path d="M3 3l18 18" />
+          <path d="M11 5 6 9H2v6h4l5 4z" />
+          @if (soundOn()) {
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M19 5a10 10 0 0 1 0 14" />
+          } @else {
+            <path d="m22 9-6 6" />
+            <path d="m16 9 6 6" />
           }
         </svg>
         <span aria-hidden="true" class="hidden sm:inline">Sonido</span>
@@ -78,7 +84,7 @@
       >
         @if (refreshing()) {
           <app-spinner />
-          <span class="max-sm:sr-only">Actualizando…</span>
+          <span class="max-lg:sr-only">Actualizando…</span>
         } @else {
           <svg
             aria-hidden="true"
@@ -93,7 +99,7 @@
             <path d="M20 11a8 8 0 1 0-2.3 5.6" />
             <path d="M20 4v7h-7" />
           </svg>
-          <span class="max-sm:sr-only">Actualizar</span>
+          <span class="max-lg:sr-only">Actualizar</span>
         }
       </button>
     </div>
@@ -144,51 +150,53 @@
         </svg>
       </app-empty-state>
     } @else if (board(); as board) {
-      <div
-        role="group"
-        aria-label="Qué estado ver"
-        class="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1 lg:hidden"
-        data-status-tabs
-      >
-        @for (column of board; track column.status) {
-          <button
-            type="button"
-            class="relative min-h-14 rounded-lg px-1 py-1.5 text-center text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:bg-brand aria-pressed:text-white aria-pressed:hover:text-white"
-            [attr.aria-pressed]="shownColumn() === column.status"
-            [attr.data-tab]="column.status"
-            (click)="pick(column.status)"
-          >
-            <span class="block text-lg leading-none font-extrabold tabular-nums">
-              {{ column.orders.length }}
-            </span>
-            <span class="mt-1 block text-xs leading-tight font-bold">{{ column.tab }}</span>
-            @if (hasFresh(column) && shownColumn() !== column.status) {
-              <span
-                aria-hidden="true"
-                class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-brand"
-                data-fresh-dot
-              ></span>
-              <span class="sr-only">, hay nuevos</span>
-            }
-          </button>
-        }
+      <div class="sticky top-14 z-5 -mx-4 mt-2 bg-canvas px-4 py-2 md:top-16 lg:hidden">
+        <div
+          role="group"
+          aria-label="Qué estado ver"
+          class="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1"
+          data-status-tabs
+        >
+          @for (column of board; track column.status) {
+            <button
+              type="button"
+              class="relative min-h-14 rounded-lg px-1 py-1.5 text-center text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-pressed:bg-brand aria-pressed:text-white aria-pressed:hover:text-white"
+              [attr.aria-pressed]="shownColumn() === column.status"
+              [attr.data-tab]="column.status"
+              (click)="pick(column.status)"
+            >
+              <span class="block text-lg leading-none font-extrabold tabular-nums">
+                {{ column.orders.length }}
+              </span>
+              <span class="mt-1 block text-xs leading-tight font-bold">{{ column.tab }}</span>
+              @if (hasFresh(column) && shownColumn() !== column.status) {
+                <span
+                  aria-hidden="true"
+                  class="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-brand"
+                  data-fresh-dot
+                ></span>
+                <span class="sr-only">, hay nuevos</span>
+              }
+            </button>
+          }
+        </div>
       </div>
 
       <div
         #orderList
-        class="mt-3 transition-opacity lg:mt-4 lg:grid lg:grid-cols-4 lg:gap-3"
+        class="mt-1 transition-opacity lg:mt-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-4 lg:gap-3"
         [class.opacity-60]="loading()"
         [attr.aria-busy]="loading()"
       >
         @for (column of board; track column.status) {
           <section
             data-column
-            class="flex-col lg:flex lg:h-board lg:min-h-96 lg:rounded-2xl lg:bg-line/50 lg:p-2"
+            class="flex-col lg:flex lg:min-h-0 lg:rounded-2xl lg:bg-line/50 lg:p-2"
             [class]="shownColumn() === column.status ? 'flex' : 'hidden'"
           >
             <h2
               tabindex="-1"
-              class="flex scroll-mt-44 items-center gap-2 px-1 pb-2 text-sm font-extrabold tracking-wide text-muted uppercase outline-none max-lg:sr-only"
+              class="flex scroll-mt-44 items-center gap-2 px-1 pb-2 text-sm font-extrabold tracking-wide text-ink uppercase outline-none max-lg:sr-only"
               [id]="'column-' + column.status"
             >
               {{ column.heading }}
@@ -205,9 +213,9 @@
             </h2>
             @if (column.orders.length === 0) {
               <p
-                class="rounded-2xl border-2 border-dashed border-line px-4 py-6 text-center text-sm text-muted lg:border-muted/30"
+                class="rounded-2xl border-2 border-dashed border-line px-4 py-6 text-center text-sm text-muted lg:border-muted/30 lg:text-ink"
               >
-                Ninguno por ahora
+                {{ column.empty }}
               </p>
             } @else {
               <ul
@@ -252,7 +260,7 @@
             </dl>
             @if (!today.coversWholeDay) {
               <p class="mt-2 text-sm text-muted">
-                Cuenta solo los {{ pageSize }} pedidos de esta página.
+                El resumen cuenta los últimos {{ pageSize }} pedidos; hoy terminaste más.
               </p>
             }
           }

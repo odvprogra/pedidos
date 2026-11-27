@@ -126,6 +126,7 @@ export class MyRestaurantPage implements OnInit {
   );
 
   protected readonly pendingCount = this.pendingOrders.count;
+  protected readonly placeholders = [1, 2];
   protected readonly descriptionLimit = DESCRIPTION_LIMIT;
   protected readonly categories = RESTAURANT_CATEGORIES.map((category) => ({
     value: category,

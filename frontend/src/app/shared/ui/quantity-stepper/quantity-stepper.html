@@ -1,0 +1,67 @@
+<div
+  role="group"
+  class="inline-flex items-center rounded-xl border border-line bg-surface"
+  [attr.aria-label]="'Cantidad de ' + name()"
+>
+  <button
+    #decreaseButton
+    type="button"
+    class="grid size-11 place-items-center rounded-l-xl text-brand transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent"
+    data-decrease
+    [attr.aria-disabled]="locked() || (atMinimum() && !removable())"
+    (click)="decrease()"
+  >
+    @if (removes()) {
+      <svg
+        aria-hidden="true"
+        class="size-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+      </svg>
+      <span class="sr-only">Quitar {{ name() }} del carrito</span>
+    } @else {
+      <svg
+        aria-hidden="true"
+        class="size-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.75"
+        stroke-linecap="round"
+      >
+        <path d="M5 12h14" />
+      </svg>
+      <span class="sr-only">Una unidad menos</span>
+    }
+  </button>
+  <span class="min-w-8 text-center font-extrabold tabular-nums" data-quantity>
+    {{ quantity() }}
+  </span>
+  <button
+    #increaseButton
+    type="button"
+    class="grid size-11 place-items-center rounded-r-xl text-brand transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent"
+    data-increase
+    [attr.aria-disabled]="locked() || atMaximum()"
+    (click)="increase()"
+  >
+    <svg
+      aria-hidden="true"
+      class="size-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.75"
+      stroke-linecap="round"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+    <span class="sr-only">Una unidad más</span>
+  </button>
+</div>

@@ -160,7 +160,7 @@ export class CartPage {
     const remaining = this.lines();
     const next = remaining[Math.min(position, remaining.length - 1)];
     if (next) {
-      next.focusRemoveButton();
+      next.focusStepper();
     } else {
       this.heading()?.nativeElement.focus();
     }

@@ -60,6 +60,13 @@ describe('AccountPage', () => {
     );
   });
 
+  it('takes the focus to its title when it opens from another page', async () => {
+    await harness.navigateByUrl('/');
+    await harness.navigateByUrl('/cuenta');
+
+    expect(document.activeElement).toBe(page().querySelector('h1'));
+  });
+
   it('logs out once, even when tapped twice, and goes to the start', async () => {
     logOutButton().click();
     logOutButton().click();

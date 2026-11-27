@@ -30,6 +30,8 @@
   --spacing-below-header: calc(100dvh - 4rem);
   --spacing-safe-bottom: env(safe-area-inset-bottom);
   --spacing-tab-bar: calc(4rem + env(safe-area-inset-bottom));
+  --spacing-tab-bar-clearance: calc(5rem + env(safe-area-inset-bottom));
+  --spacing-cart-bar-clearance: calc(11rem + env(safe-area-inset-bottom));
 
   --animate-arrive: arrive 250ms ease-out;
 
@@ -55,11 +57,11 @@
   }
 
   html:has([data-tab-bar]) {
-    @apply max-md:scroll-pb-20;
+    @apply max-md:scroll-pb-tab-bar-clearance;
   }
 
   html:has([data-tab-bar]):has([data-cart-bar]) {
-    @apply max-md:scroll-pb-44;
+    @apply max-md:scroll-pb-cart-bar-clearance;
   }
 
   body {

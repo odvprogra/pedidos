@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -12,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { canShop } from '@core/auth/account';
@@ -29,11 +31,13 @@ import { NotFound } from '@shared/ui/not-found/not-found';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { describeUnits } from '@shared/utils/describe-units';
 import { parseId } from '@shared/utils/parse-id';
-import { Subscription, forkJoin } from 'rxjs';
+import { Subscription, animationFrameScheduler, forkJoin, fromEvent, throttleTime } from 'rxjs';
 import { CartSummary } from '../../components/cart-summary/cart-summary';
 import { MenuItem } from '../../components/menu-item/menu-item';
+import { OrderPanel } from '../../components/order-panel/order-panel';
 import { RestaurantProfile } from '../../components/restaurant-profile/restaurant-profile';
 import { RestaurantApi } from '../../data-access/restaurant-api';
+import { activeSection } from '../../models/active-section';
 import { Catalog, Product } from '../../models/catalog';
 import { Restaurant } from '../../models/restaurant';
 import { isRestaurantMissing } from '../../models/restaurant-error';
@@ -45,6 +49,7 @@ type PageState =
   | { status: 'ready'; restaurant: Restaurant; catalog: Catalog };
 
 const MENU_TITLE = 'Menú | Pedidos';
+const CATEGORY_TOP_OFFSET = 136;
 const MISSING_TITLE = 'Restaurante no encontrado | Pedidos';
 
 @Component({
@@ -59,6 +64,7 @@ const MISSING_TITLE = 'Restaurante no encontrado | Pedidos';
     LoadError,
     MenuItem,
     NotFound,
+    OrderPanel,
     RestaurantProfile,
     SecondaryButton,
     Skeleton,
@@ -75,6 +81,8 @@ export class RestaurantMenuPage {
   private readonly profile = viewChild(RestaurantProfile);
   private readonly notFound = viewChild(NotFound);
   private readonly loadError = viewChild(LoadError);
+  private readonly chipRail = viewChild<ElementRef<HTMLElement>>('chipRail');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly arrivedFromAnotherPage = Boolean(
     inject(Router).currentNavigation()?.previousNavigation,
   );
@@ -88,6 +96,7 @@ export class RestaurantMenuPage {
   protected readonly announcement = signal('');
   protected readonly retrying = signal(false);
   protected readonly confirmation = new ConfirmationSlot();
+  protected readonly activeCategory = signal<number | null>(null);
   protected readonly canOrder = computed(() => canShop(this.session.account()));
   protected readonly otherRestaurant = computed(() => {
     const inCart = this.cart.restaurant();
@@ -102,6 +111,9 @@ export class RestaurantMenuPage {
     return { units: this.cart.count(), subtotal: this.cart.subtotal() };
   });
 
+  protected readonly panelItems = computed(() => (this.cartHere() ? this.cart.items() : []));
+  protected readonly panelTotal = computed(() => this.cartHere()?.subtotal ?? 0);
+
   private readonly shownRestaurant = computed(() => {
     const state = this.state();
     return state.status === 'ready' ? state.restaurant : null;
@@ -113,6 +125,45 @@ export class RestaurantMenuPage {
       untracked(() => this.load(id, this.loads > 0 || this.arrivedFromAnotherPage));
     });
     inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    if (typeof window !== 'undefined') {
+      fromEvent(window, 'scroll', { passive: true })
+        .pipe(
+          throttleTime(0, animationFrameScheduler, { leading: true, trailing: true }),
+          takeUntilDestroyed(),
+        )
+        .subscribe(() => this.followScroll());
+    }
+    effect(() => {
+      const active = this.activeCategory();
+      untracked(() => this.revealChip(active));
+    });
+  }
+
+  protected goTo(categoryId: number): void {
+    const title = this.host.nativeElement.querySelector<HTMLElement>(`#category-${categoryId}`);
+    if (!title) {
+      return;
+    }
+    this.activeCategory.set(categoryId);
+    title.scrollIntoView?.({ behavior: this.motion(), block: 'start' });
+    title.focus({ preventScroll: true });
+  }
+
+  protected setQuantity(product: Product, quantity: number): void {
+    this.cart.setQuantity(product.id, quantity);
+    this.announcement.set(
+      `${product.name}: ${quantity === 1 ? '1 unidad' : `${quantity} unidades`}. Tienes ${describeUnits(this.cart.count())} en el carrito.`,
+    );
+  }
+
+  protected remove(product: Product): void {
+    this.cart.remove(product.id);
+    const left = this.cart.count();
+    this.announcement.set(
+      left === 0
+        ? `Quitaste ${product.name}. Tu carrito quedó vacío.`
+        : `Quitaste ${product.name} del carrito. Tienes ${describeUnits(left)}.`,
+    );
   }
 
   protected retry(): void {
@@ -135,6 +186,36 @@ export class RestaurantMenuPage {
     this.announcement.set(
       `Vaciaste el carrito de ${previous} y agregaste ${product.name}. Tienes ${describeUnits(this.cart.count())}.`,
     );
+  }
+
+  private followScroll(): void {
+    const state = this.state();
+    if (state.status !== 'ready' || state.catalog.categories.length < 2) {
+      return;
+    }
+    const categories = state.catalog.categories;
+    const tops = categories.map(
+      (category) =>
+        this.host.nativeElement.querySelector(`#category-${category.id}`)?.getBoundingClientRect()
+          .top ?? Number.POSITIVE_INFINITY,
+    );
+    this.activeCategory.set(categories[activeSection(tops, CATEGORY_TOP_OFFSET)].id);
+  }
+
+  private revealChip(categoryId: number | null): void {
+    const rail = this.chipRail()?.nativeElement;
+    const chip = rail?.querySelector<HTMLElement>(`[data-chip="${categoryId}"]`);
+    if (rail && chip && typeof rail.scrollTo === 'function') {
+      rail.scrollTo({ left: chip.offsetLeft - rail.offsetLeft - 16, behavior: this.motion() });
+    }
+  }
+
+  private motion(): ScrollBehavior {
+    return typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'smooth'
+      : 'auto';
   }
 
   private announceAdded(product: Product): void {
@@ -176,6 +257,9 @@ export class RestaurantMenuPage {
 
   private show(state: PageState, moveFocus: boolean): void {
     this.state.set(state);
+    this.activeCategory.set(
+      state.status === 'ready' ? (state.catalog.categories[0]?.id ?? null) : null,
+    );
     this.retrying.set(false);
     this.title.setTitle(this.titleOf(state));
     if (moveFocus) {

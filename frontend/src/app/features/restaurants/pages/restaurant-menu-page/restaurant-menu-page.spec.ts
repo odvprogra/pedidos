@@ -103,15 +103,15 @@ describe('RestaurantMenuPage', () => {
   }
 
   function categories(): string[] {
-    return Array.from(page().querySelectorAll('section section h2'), (category) =>
+    return Array.from(page().querySelectorAll('[data-category-title]'), (category) =>
       category.textContent?.trim(),
     ) as string[];
   }
 
   function productsOf(category: string): string[] {
-    const section = Array.from(page().querySelectorAll('section section')).find((candidate) =>
-      candidate.querySelector('h2')?.textContent?.includes(category),
-    );
+    const section = Array.from(page().querySelectorAll('[data-category-title]'))
+      .find((title) => title.textContent?.includes(category))
+      ?.closest('section');
     return Array.from(
       section?.querySelectorAll('h3 > span') ?? [],
       (name) => name.textContent?.trim() ?? '',
@@ -377,18 +377,71 @@ describe('RestaurantMenuPage', () => {
     });
   });
 
+  describe('the categories', () => {
+    it('lets the customer jump to a category and marks it', async () => {
+      await open('4');
+      await respond();
+
+      const chips = Array.from(
+        page().querySelectorAll<HTMLButtonElement>('nav[aria-label="Categorías del menú"] button'),
+      );
+      expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['Platos fuertes', 'Bebidas']);
+      expect(chips[0].getAttribute('aria-current')).toBe('true');
+
+      chips[1].click();
+      await fixture.whenStable();
+
+      expect(chips[1].getAttribute('aria-current')).toBe('true');
+      expect(chips[0].getAttribute('aria-current')).toBeNull();
+      expect(document.activeElement?.textContent?.trim()).toBe('Bebidas');
+    });
+
+    it('leaves out the categories when there is only one', async () => {
+      await open('4');
+      await respond(LA_CASONA, { categories: [MENU.categories[0]] });
+
+      expect(page().querySelector('nav[aria-label="Categorías del menú"]')).toBeNull();
+    });
+  });
+
   describe('the cart', () => {
     afterEach(() => localStorage.clear());
 
-    function addButtonOf(product: string): HTMLButtonElement {
-      const article = Array.from(page().querySelectorAll('article')).find((candidate) =>
+    function articleOf(product: string): HTMLElement {
+      const found = Array.from(page().querySelectorAll('article')).find((candidate) =>
         candidate.querySelector('h3 > span')?.textContent?.includes(product),
       );
-      const found = article?.querySelector<HTMLButtonElement>('article > div button');
+      if (!found) {
+        throw new Error(`No product ${product}`);
+      }
+      return found as HTMLElement;
+    }
+
+    function addButtonOf(product: string): HTMLButtonElement {
+      const found = Array.from(articleOf(product).querySelectorAll('button')).find((candidate) =>
+        candidate.textContent?.includes(`Agregar ${product} al carrito`),
+      );
       if (!found) {
         throw new Error(`${product} cannot be added`);
       }
       return found;
+    }
+
+    function stepperOf(product: string): HTMLElement | null {
+      return articleOf(product).querySelector(
+        `[role="group"][aria-label="Cantidad de ${product}"]`,
+      );
+    }
+
+    async function press(product: string, part: 'increase' | 'decrease'): Promise<void> {
+      stepperOf(product)?.querySelector<HTMLButtonElement>(`[data-${part}]`)?.click();
+      await fixture.whenStable();
+    }
+
+    function panel(): string {
+      return (page().querySelector('[data-order-panel]')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
     }
 
     function announcement(): string {
@@ -409,15 +462,51 @@ describe('RestaurantMenuPage', () => {
       await respond();
 
       await add('Silpancho');
-      await add('Silpancho');
+      await press('Silpancho', 'increase');
       await add('Limonada');
 
       const cart = TestBed.inject(CartStore);
       expect(cart.restaurant()).toEqual({ id: 4, name: 'La Casona', address: 'Calle Sucre 245' });
       expect(cart.quantityOf(10)).toBe(2);
       expect(cart.quantityOf(12)).toBe(1);
-      expect(text()).toContain('2 en tu carrito');
+      expect(stepperOf('Silpancho')?.querySelector('[data-quantity]')?.textContent?.trim()).toBe(
+        '2',
+      );
       expect(announcement()).toBe('Agregaste Limonada al carrito. Tienes 3 productos.');
+    });
+
+    it('turns the add button into the quantity of the product and back', async () => {
+      await open('4');
+      await respond();
+
+      await add('Silpancho');
+      expect(document.activeElement).toBe(stepperOf('Silpancho')?.querySelector('[data-increase]'));
+      expect(articleOf('Silpancho').textContent).not.toContain('Agregar Silpancho al carrito');
+
+      await press('Silpancho', 'increase');
+      expect(announcement()).toBe('Silpancho: 2 unidades. Tienes 2 productos en el carrito.');
+      await press('Silpancho', 'decrease');
+      expect(TestBed.inject(CartStore).quantityOf(10)).toBe(1);
+
+      await press('Silpancho', 'decrease');
+
+      expect(TestBed.inject(CartStore).count()).toBe(0);
+      expect(announcement()).toBe('Quitaste Silpancho. Tu carrito quedó vacío.');
+      expect(stepperOf('Silpancho')).toBeNull();
+      expect(document.activeElement).toBe(addButtonOf('Silpancho'));
+    });
+
+    it('shows the order with its lines beside the menu on a wide screen', async () => {
+      await open('4');
+      await respond();
+      expect(panel()).toContain('Todavía no agregaste nada.');
+
+      await add('Silpancho');
+      await press('Silpancho', 'increase');
+
+      expect(panel()).toContain('2 × Silpancho Bs 90,00');
+      expect(panel()).toContain('Total Bs 90,00');
+      expect(page().querySelector('[data-order-panel] a')?.getAttribute('href')).toBe('/carrito');
     });
 
     it('shows the way to the cart once it has products of this restaurant', async () => {
@@ -440,7 +529,7 @@ describe('RestaurantMenuPage', () => {
       const summaries = page().querySelectorAll('app-cart-summary');
       const articles = page().querySelectorAll('article');
       const phoneBar = summaries[summaries.length - 1];
-      expect(summaries).toHaveLength(2);
+      expect(summaries).toHaveLength(1);
       expect(phoneBar.classList).toContain('lg:hidden');
       expect(
         articles[articles.length - 1].compareDocumentPosition(phoneBar) &
@@ -473,6 +562,7 @@ describe('RestaurantMenuPage', () => {
       await respond();
 
       expect(page().querySelectorAll('article > div button')).toHaveLength(0);
+      expect(panel()).toContain('Solo las cuentas de cliente pueden hacer pedidos.');
     });
 
     it('keeps a single question about the cart open at a time', async () => {

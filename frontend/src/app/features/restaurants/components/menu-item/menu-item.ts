@@ -15,18 +15,20 @@ import { MAX_QUANTITY } from '@core/cart/cart';
 import { Badge } from '@shared/ui/badge/badge';
 import { ConfirmPanel } from '@shared/ui/confirm-panel/confirm-panel';
 import { CoverImage } from '@shared/ui/cover-image/cover-image';
+import { QuantityStepper } from '@shared/ui/quantity-stepper/quantity-stepper';
 import { formatPrice } from '@shared/utils/format-price';
 import { Product } from '../../models/catalog';
 
 @Component({
   selector: 'app-menu-item',
-  imports: [Badge, ConfirmPanel, CoverImage],
+  imports: [Badge, ConfirmPanel, CoverImage, QuantityStepper],
   templateUrl: './menu-item.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MenuItem {
   private readonly injector = inject(Injector);
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
+  private readonly stepper = viewChild(QuantityStepper);
 
   readonly product = input.required<Product>();
   readonly canOrder = input(false);
@@ -36,14 +38,20 @@ export class MenuItem {
   readonly confirming = model(false);
   readonly added = output();
   readonly replaced = output();
+  readonly quantityChange = output<number>();
+  readonly removed = output();
 
   protected readonly price = computed(() => formatPrice(this.product().price));
   protected readonly idPrefix = computed(() => `menu-product-${this.product().id}`);
   protected readonly nameId = computed(() => `${this.idPrefix()}-name`);
-  protected readonly inCartId = computed(() => `${this.idPrefix()}-in-cart`);
-  protected readonly atMaximum = computed(() => this.quantityInCart() >= MAX_QUANTITY);
+  protected readonly inCart = computed(() => this.canOrder() && this.quantityInCart() > 0);
   protected readonly orderable = computed(() => this.product().available && this.restaurantOpen());
-  protected readonly addable = computed(() => this.orderable() && !this.atMaximum());
+  protected readonly maxQuantity = computed(() =>
+    this.orderable() ? MAX_QUANTITY : this.quantityInCart(),
+  );
+  protected readonly atMaximum = computed(
+    () => this.orderable() && this.quantityInCart() >= MAX_QUANTITY,
+  );
   protected readonly replacementQuestion = computed(
     () => `¿Vaciar tu carrito de ${this.otherRestaurant()}?`,
   );
@@ -55,10 +63,11 @@ export class MenuItem {
   protected add(): void {
     if (this.confirming()) {
       this.closeConfirmation();
-    } else if (this.addable() && this.otherRestaurant()) {
+    } else if (this.orderable() && this.otherRestaurant()) {
       this.confirming.set(true);
-    } else if (this.addable()) {
+    } else if (this.orderable()) {
       this.added.emit();
+      this.focusStepper();
     }
   }
 
@@ -76,7 +85,16 @@ export class MenuItem {
   protected replace(): void {
     this.confirming.set(false);
     this.replaced.emit();
+    this.focusStepper();
+  }
+
+  protected remove(): void {
+    this.removed.emit();
     this.focusAddButton();
+  }
+
+  private focusStepper(): void {
+    afterNextRender(() => this.stepper()?.focusIncrease(), { injector: this.injector });
   }
 
   private focusAddButton(): void {

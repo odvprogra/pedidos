@@ -15,10 +15,11 @@
       </div>
     } @else {
       <app-restaurant-card
-        class="mt-6 block max-w-2xl"
+        class="mt-6 block max-w-2xl lg:max-w-5xl"
         [restaurant]="current.restaurant"
         [busy]="toggling()"
         [menuSummary]="menuSummary()"
+        [pendingCount]="pendingCount()"
         (openChange)="changeOpening($event)"
         (editRequested)="startEditing()"
       />

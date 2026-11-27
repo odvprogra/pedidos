@@ -103,14 +103,15 @@ export function countOrdersIn(filter: OrderFilter, total: number): string {
 export interface BoardColumn {
   status: OrderStatus;
   heading: string;
+  tab: string;
   orders: Order[];
 }
 
-const BOARD_COLUMNS: { status: OrderStatus; heading: string }[] = [
-  { status: 'PLACED', heading: 'Pendientes' },
-  { status: 'ACCEPTED', heading: 'Aceptados' },
-  { status: 'IN_PREPARATION', heading: 'En preparación' },
-  { status: 'READY', heading: 'Listos' },
+const BOARD_COLUMNS: { status: OrderStatus; heading: string; tab: string }[] = [
+  { status: 'PLACED', heading: 'Pendientes', tab: 'Pendientes' },
+  { status: 'ACCEPTED', heading: 'Aceptados', tab: 'Aceptados' },
+  { status: 'IN_PREPARATION', heading: 'En preparación', tab: 'Preparando' },
+  { status: 'READY', heading: 'Listos', tab: 'Listos' },
 ];
 
 function oldestFirst(first: Order, second: Order): number {

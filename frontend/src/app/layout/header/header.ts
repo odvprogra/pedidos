@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ROLE_LABELS, Role, canShop } from '@core/auth/account';
 import { ADMIN_PATH, LOG_IN_PATH, MY_RESTAURANT_PATH, REGISTER_PATH } from '@core/auth/auth-paths';
@@ -6,6 +13,7 @@ import { SessionStore } from '@core/auth/session-store';
 import { CART_PATH } from '@core/cart/cart-paths';
 import { CartStore } from '@core/cart/cart-store';
 import { ORDERS_PATH } from '@core/orders/order-paths';
+import { PendingOrders } from '@core/orders/pending-orders';
 import { describeUnits } from '@shared/utils/describe-units';
 
 interface RoleLink {
@@ -31,10 +39,12 @@ export class Header {
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
   private readonly cart = inject(CartStore);
+  private readonly pendingOrders = inject(PendingOrders);
 
   protected readonly logInPath = LOG_IN_PATH;
   protected readonly registerPath = REGISTER_PATH;
   protected readonly cartPath = CART_PATH;
+  protected readonly ownerOrdersPath = `${MY_RESTAURANT_PATH}/pedidos`;
   protected readonly status = this.session.status;
   protected readonly account = this.session.account;
   protected readonly showsCart = computed(
@@ -57,7 +67,32 @@ export class Header {
     const account = this.account();
     return account ? ROLE_LABELS[account.role] : '';
   });
+  protected readonly isOwner = computed(() => this.account()?.role === 'OWNER');
+  protected readonly pendingBadge = computed(() => {
+    const count = this.pendingOrders.count();
+    if (!count) {
+      return null;
+    }
+    return count > 99 ? '99+' : String(count);
+  });
+  protected readonly pendingLabel = computed(() => {
+    const count = this.pendingOrders.count();
+    if (!count) {
+      return 'Pedidos';
+    }
+    return count === 1 ? 'Pedidos, 1 pendiente' : `Pedidos, ${count} pendientes`;
+  });
   protected readonly loggingOut = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (this.isOwner()) {
+        this.pendingOrders.watch();
+      } else {
+        this.pendingOrders.stop();
+      }
+    });
+  }
   protected readonly logOutFailed = signal(false);
 
   protected logOut(): void {

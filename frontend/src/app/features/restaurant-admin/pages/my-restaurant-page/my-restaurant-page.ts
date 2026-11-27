@@ -22,6 +22,7 @@ import { SecondaryButton } from '@shared/ui/button/secondary-button';
 import { FormField } from '@shared/ui/form-field/form-field';
 import { Announce } from '@shared/ui/live-region/announce';
 import { LoadError } from '@shared/ui/load-error/load-error';
+import { PendingOrders } from '@core/orders/pending-orders';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { Spinner } from '@shared/ui/spinner/spinner';
@@ -119,10 +120,12 @@ export class MyRestaurantPage implements OnInit {
   private readonly loadError = viewChild(LoadError);
   private readonly card = viewChild(RestaurantCard);
   private readonly menu = signal<Catalog | null>(null);
+  private readonly pendingOrders = inject(PendingOrders);
   private readonly arrivedFromAnotherPage = Boolean(
     inject(Router).currentNavigation()?.previousNavigation,
   );
 
+  protected readonly pendingCount = this.pendingOrders.count;
   protected readonly descriptionLimit = DESCRIPTION_LIMIT;
   protected readonly categories = RESTAURANT_CATEGORIES.map((category) => ({
     value: category,
@@ -239,6 +242,7 @@ export class MyRestaurantPage implements OnInit {
           this.submitting.set(false);
           this.state.set({ status: 'ready', restaurant });
           this.menu.set({ categories: [] });
+          this.pendingOrders.watch();
           this.notice.show(
             'success',
             `¡Listo! Registraste ${restaurant.name}. Está cerrado: ábrelo cuando quieras recibir pedidos.`,

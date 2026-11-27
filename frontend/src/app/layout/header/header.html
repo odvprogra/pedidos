@@ -45,6 +45,40 @@
 
       @if (account()) {
         <div class="flex items-center gap-2 sm:gap-3">
+          @if (isOwner()) {
+            <a
+              class="relative inline-flex size-11 items-center justify-center gap-2 rounded-full text-sm font-bold transition hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:size-auto md:min-h-11 md:px-4"
+              routerLinkActive="bg-brand-strong"
+              ariaCurrentWhenActive="page"
+              data-owner-orders-link
+              [routerLink]="ownerOrdersPath"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.25"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              <span aria-hidden="true" class="hidden md:inline">Pedidos</span>
+              <span class="sr-only">{{ pendingLabel() }}</span>
+              @if (pendingBadge(); as badge) {
+                <span
+                  aria-hidden="true"
+                  data-pending-count
+                  class="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-extrabold text-ink ring-2 ring-brand md:static md:ring-0"
+                >
+                  {{ badge }}
+                </span>
+              }
+            </a>
+          }
           @if (roleLink(); as link) {
             <a
               class="inline-flex size-11 items-center justify-center gap-2 rounded-full text-sm font-bold transition hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:mr-2 md:size-auto md:min-h-11 md:px-4"

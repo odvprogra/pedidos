@@ -26,6 +26,7 @@ export class RestaurantCard {
   readonly restaurant = input.required<Restaurant>();
   readonly busy = input(false);
   readonly menuSummary = input<string | null>(null);
+  readonly pendingCount = input<number | null>(null);
   readonly openChange = output<boolean>();
   readonly editRequested = output<void>();
 
@@ -40,6 +41,16 @@ export class RestaurantCard {
   protected readonly hint = computed(() => {
     const open = this.restaurant().open;
     return this.busy() ? openingProgress(!open) : openingHint(open);
+  });
+  protected readonly pendingText = computed(() => {
+    const count = this.pendingCount();
+    if (count === null) {
+      return 'Acepta y prepara los pedidos de tus clientes';
+    }
+    if (count === 0) {
+      return 'Sin pedidos pendientes';
+    }
+    return count === 1 ? '1 pendiente por aceptar' : `${count} pendientes por aceptar`;
   });
   protected readonly idPrefix = computed(() => `restaurant-${this.restaurant().id}`);
 

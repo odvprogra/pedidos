@@ -31,13 +31,13 @@
           </svg>
           <span aria-hidden="true">Carrito</span>
           <span class="sr-only">{{ cartLabel() }}</span>
-          @if (cartCount() > 0) {
+          @if (cartBadge(); as badge) {
             <span
               aria-hidden="true"
               data-cart-count
               class="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-extrabold text-ink"
             >
-              {{ cartBadge() }}
+              {{ badge }}
             </span>
           }
         </a>
@@ -82,8 +82,8 @@
           @if (roleLink(); as link) {
             <a
               class="inline-flex size-11 items-center justify-center gap-2 rounded-full text-sm font-bold transition hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:mr-2 md:size-auto md:min-h-11 md:px-4"
-              routerLinkActive="bg-brand-strong"
-              [ariaCurrentWhenActive]="true"
+              [class.bg-brand-strong]="roleLinkCurrent()"
+              [attr.aria-current]="roleLinkCurrent() ? 'page' : null"
               [routerLink]="link.path"
             >
               <svg

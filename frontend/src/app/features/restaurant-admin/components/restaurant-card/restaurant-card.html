@@ -86,12 +86,12 @@
           <span class="block text-sm text-muted" data-pending>{{ pendingText() }}</span>
         </span>
       </span>
-      @if (pendingCount(); as count) {
+      @if (pendingBadge(); as badge) {
         <span
           aria-hidden="true"
           class="ml-auto grid h-8 min-w-8 place-items-center rounded-full bg-brand px-2.5 text-sm font-extrabold text-white"
         >
-          {{ count > 99 ? '99+' : count }}
+          {{ badge }}
         </span>
       }
       <svg

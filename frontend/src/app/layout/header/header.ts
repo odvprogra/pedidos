@@ -5,8 +5,10 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ROLE_LABELS, Role, canShop } from '@core/auth/account';
 import { ADMIN_PATH, LOG_IN_PATH, MY_RESTAURANT_PATH, REGISTER_PATH } from '@core/auth/auth-paths';
 import { SessionStore } from '@core/auth/session-store';
@@ -14,7 +16,10 @@ import { CART_PATH } from '@core/cart/cart-paths';
 import { CartStore } from '@core/cart/cart-store';
 import { ORDERS_PATH } from '@core/orders/order-paths';
 import { PendingOrders } from '@core/orders/pending-orders';
+import { Announcer } from '@shared/ui/live-region/announcer';
+import { countBadge, describePending } from '@shared/utils/count-badge';
 import { describeUnits } from '@shared/utils/describe-units';
+import { filter, map } from 'rxjs';
 
 interface RoleLink {
   path: string;
@@ -40,6 +45,14 @@ export class Header {
   private readonly router = inject(Router);
   private readonly cart = inject(CartStore);
   private readonly pendingOrders = inject(PendingOrders);
+  private readonly announcer = inject(Announcer);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
 
   protected readonly logInPath = LOG_IN_PATH;
   protected readonly registerPath = REGISTER_PATH;
@@ -51,15 +64,21 @@ export class Header {
     () => this.status() !== 'loading' && canShop(this.account()),
   );
   protected readonly cartCount = this.cart.count;
-  protected readonly cartBadge = computed(() =>
-    this.cartCount() > 99 ? '99+' : String(this.cartCount()),
-  );
+  protected readonly cartBadge = computed(() => countBadge(this.cartCount()));
   protected readonly cartLabel = computed(() =>
     this.cartCount() > 0 ? `Carrito: ${describeUnits(this.cartCount())}` : 'Carrito',
   );
   protected readonly roleLink = computed(() => {
     const account = this.account();
     return account ? ROLE_LINKS[account.role] : null;
+  });
+  protected readonly roleLinkCurrent = computed(() => {
+    const link = this.roleLink();
+    const url = this.url().split(/[?#]/)[0];
+    if (!link || this.onOwnerOrders(url)) {
+      return false;
+    }
+    return url === link.path || url.startsWith(`${link.path}/`);
   });
   protected readonly firstName = computed(() => this.account()?.name.trim().split(/\s+/)[0] ?? '');
   protected readonly initial = computed(() => this.firstName().charAt(0).toUpperCase());
@@ -68,21 +87,14 @@ export class Header {
     return account ? ROLE_LABELS[account.role] : '';
   });
   protected readonly isOwner = computed(() => this.account()?.role === 'OWNER');
-  protected readonly pendingBadge = computed(() => {
-    const count = this.pendingOrders.count();
-    if (!count) {
-      return null;
-    }
-    return count > 99 ? '99+' : String(count);
-  });
+  protected readonly pendingBadge = computed(() => countBadge(this.pendingOrders.count()));
   protected readonly pendingLabel = computed(() => {
     const count = this.pendingOrders.count();
-    if (!count) {
-      return 'Pedidos';
-    }
-    return count === 1 ? 'Pedidos, 1 pendiente' : `Pedidos, ${count} pendientes`;
+    return count ? `Pedidos, ${describePending(count)}` : 'Pedidos';
   });
   protected readonly loggingOut = signal(false);
+  protected readonly logOutFailed = signal(false);
+  private lastPending: number | null = null;
 
   constructor() {
     effect(() => {
@@ -92,8 +104,26 @@ export class Header {
         this.pendingOrders.stop();
       }
     });
+    effect(() => {
+      const count = this.pendingOrders.count();
+      untracked(() => this.announceNewPending(count));
+    });
   }
-  protected readonly logOutFailed = signal(false);
+
+  private onOwnerOrders(url: string): boolean {
+    return url === this.ownerOrdersPath || url.startsWith(`${this.ownerOrdersPath}/`);
+  }
+
+  private announceNewPending(count: number | null): void {
+    const previous = this.lastPending;
+    this.lastPending = count;
+    if (count === null || previous === null || count <= previous) {
+      return;
+    }
+    if (!this.onOwnerOrders(this.url().split(/[?#]/)[0])) {
+      this.announcer.announce(`Nuevo pedido. Tienes ${describePending(count)}.`);
+    }
+  }
 
   protected logOut(): void {
     if (this.loggingOut()) {

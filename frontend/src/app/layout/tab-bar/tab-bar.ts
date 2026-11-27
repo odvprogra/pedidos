@@ -7,6 +7,7 @@ import { CART_PATH } from '@core/cart/cart-paths';
 import { CartStore } from '@core/cart/cart-store';
 import { ORDERS_PATH } from '@core/orders/order-paths';
 import { PendingOrders } from '@core/orders/pending-orders';
+import { countBadge, describePending } from '@shared/utils/count-badge';
 
 export type TabIcon =
   | 'restaurants'
@@ -71,13 +72,6 @@ const ROLE_TABS: Record<Role, Tab[]> = {
   ],
 };
 
-function badgeOf(count: number | null): string | null {
-  if (!count) {
-    return null;
-  }
-  return count > 99 ? '99+' : String(count);
-}
-
 @Component({
   selector: 'app-tab-bar',
   imports: [RouterLink, RouterLinkActive],
@@ -99,9 +93,9 @@ export class TabBar {
 
   protected badge(tab: Tab): string | null {
     if (tab.counter === 'cart') {
-      return badgeOf(this.cart.count());
+      return countBadge(this.cart.count());
     }
-    return tab.counter === 'pending' ? badgeOf(this.pendingOrders.count()) : null;
+    return tab.counter === 'pending' ? countBadge(this.pendingOrders.count()) : null;
   }
 
   protected hiddenDetail(tab: Tab): string {
@@ -111,7 +105,7 @@ export class TabBar {
     }
     if (tab.counter === 'pending') {
       const count = this.pendingOrders.count() ?? 0;
-      return count === 0 ? '' : count === 1 ? ', 1 pendiente' : `, ${count} pendientes`;
+      return count === 0 ? '' : `, ${describePending(count)}`;
     }
     return '';
   }

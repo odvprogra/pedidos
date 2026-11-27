@@ -143,6 +143,19 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
   el foco va a su botón siguiente. Si el pedido terminó (entregado o rechazado) sale del tablero, y
   el foco va a la tarjeta que quedó en su lugar en la misma columna o, si la columna quedó vacía, a
   su título. Lo mismo pasa cuando un cambio en vivo saca la tarjeta que tenía el foco.
+- El tablero "En curso" muestra las cuatro columnas desde `lg`, cada una con su propio scroll: la
+  página ocupa el alto de la ventana menos el header (`h-below-header`) y los avisos le quitan alto
+  al tablero en lugar de empujarlo. Debajo de `lg` se ve una columna a la vez, elegida con pestañas
+  por estado (botones con `aria-pressed`, número arriba y etiqueta abajo), fijas bajo el header.
+  Si llega un pedido nuevo mientras hay otra pestaña abierta, la de Pendientes suma un punto rojo y
+  "hay nuevos" para lectores de pantalla, sin cambiar de pestaña. En esas pantallas, después de un
+  paso se queda en la pestaña: el foco va a la tarjeta que quedó en su lugar o, si la pestaña quedó
+  vacía, a la pestaña misma. Qué ancho hay se lee con `mediaQuery` (`@shared/utils`), que en los
+  tests se cambia con `MATCH_MEDIA` y `FakeMediaQueryList`.
+- El tiempo de espera de un pedido ("Recién", "hace 12 min", "hace 1 h 5 min") sale de `Clock`
+  (`@core/time`), que avanza cada 30 segundos y en los tests se fija con `NOW`. Desde los 10 minutos
+  se marca en `warning` y desde los 20 en `danger`; un pedido listo queda neutro porque la espera es
+  del cliente.
 - El resultado de una acción se anuncia en un `app-sticky-notice` (`@shared/ui`), un aviso
   `app-alert dismissible` fijo bajo el header, en `tone="success"` (su texto se anuncia en la región
   fija y el aviso no lleva rol) o en `warning` o `danger` (`role="alert"`). Su atributo
@@ -159,7 +172,10 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
 - La cabecera de una página es `app-page-header` (`@shared/ui`): la etiqueta (`eyebrow`), el título
   (el `h1`, con `tabindex="-1"`) y el subtítulo. Lo que va al lado, como un botón o el contador, va
   como contenido; el contador es un `<p appCountPill>` con su ícono y no se parte en dos líneas. La
-  página lleva el foco al título con el método `focus()` de la cabecera.
+  página lleva el foco al título con el método `focus()` de la cabecera. Debajo de `sm` la etiqueta
+  y el subtítulo no se muestran, para que el contenido empiece en la primera pantalla. El tablero de
+  pedidos del dueño es la excepción: es una herramienta de trabajo y usa una barra de una fila con
+  su propio `h1`, sin etiqueta, subtítulo ni enlace para volver.
 - Una página que se abre desde otra de la app lleva el foco a su título cuando termina de cargar.
   El router abre cada página arriba (`withInMemoryScrolling` con `scrollPositionRestoration: 'top'`).
   Eso no se prueba en `TestBed`, porque el router solo lo activa cuando arranca la app; se revisa
@@ -193,7 +209,16 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
   siguiente, o al de la anterior si era la última; con el carrito vacío, al título.
 - Una barra fija abajo, como "Ver carrito" en el menú del celular, lleva `data-cart-bar`, que agranda
   el margen de scroll inferior para que no tape el elemento con el foco, y va al final del DOM para
-  que el Tab la alcance después del contenido.
+  que el Tab la alcance después del contenido. Debajo de `md` se apoya sobre la barra de pestañas
+  (`max-md:bottom-tab-bar`).
+- Debajo de `md` la navegación principal es `app-tab-bar` (`@layout`), una barra fija abajo con
+  `data-tab-bar` y las secciones de cada rol (visitante, cliente, dueño y admin), siempre con
+  "Cuenta" al final para quien tiene sesión. El header del celular queda solo con el logo, y "Crear
+  cuenta" para el visitante: lo que está en la barra no se repite arriba (`max-md:hidden`, que lo
+  saca también del árbol de accesibilidad). Cerrar sesión en el celular se hace desde `/cuenta`.
+- Un contador en una insignia (carrito, pedidos pendientes) sale de `countBadge` (`@shared/utils`),
+  que no muestra nada en 0 y corta en "99+". El texto para lectores de pantalla lo dice completo
+  ("Pedidos, 3 pendientes").
 - Un estado corto (Abierto, Cerrado, Agotado, Suspendida) es un `app-badge` (`@shared/ui`) con su
   `tone`: `success` para lo que funciona, `neutral` para lo que está en pausa y `danger` para lo que
   bloqueó un admin. `size="sm"` va dentro de una fila y `md` en una ficha. El texto siempre dice el

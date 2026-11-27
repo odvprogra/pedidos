@@ -1,0 +1,59 @@
+<section class="mx-auto max-w-xl px-4 pt-5 pb-8 sm:py-12">
+  <h1 tabindex="-1" class="text-2xl font-extrabold tracking-tight outline-none sm:text-4xl">
+    Tu cuenta
+  </h1>
+
+  @if (account(); as account) {
+    <div
+      class="mt-5 flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
+    >
+      <span
+        aria-hidden="true"
+        class="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-ink"
+      >
+        {{ initial() }}
+      </span>
+      <div class="min-w-0">
+        <p class="text-lg font-extrabold wrap-anywhere" data-account-name>{{ account.name }}</p>
+        <p class="text-sm wrap-anywhere text-muted">{{ account.email }}</p>
+        <p class="mt-1 text-sm font-bold text-brand-strong" data-account-role>{{ roleLabel() }}</p>
+      </div>
+    </div>
+  }
+
+  @if (failed()) {
+    <app-alert class="mt-4 block">No pudimos cerrar la sesión. Intenta de nuevo.</app-alert>
+  }
+
+  <button
+    appSecondaryButton
+    type="button"
+    tone="danger"
+    size="lg"
+    class="mt-4 w-full"
+    [working]="loggingOut()"
+    [attr.aria-disabled]="loggingOut()"
+    (click)="logOut()"
+  >
+    @if (loggingOut()) {
+      <app-spinner />
+      Cerrando sesión…
+    } @else {
+      <svg
+        aria-hidden="true"
+        class="size-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3" />
+        <path d="M16 17l5-5-5-5" />
+        <path d="M21 12H9" />
+      </svg>
+      Cerrar sesión
+    }
+  </button>
+</section>

@@ -1,0 +1,97 @@
+@if (tabs().length > 0) {
+  <nav
+    aria-label="Principal"
+    class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-safe-bottom md:hidden"
+    data-tab-bar
+  >
+    <ul role="list" class="mx-auto flex h-16 max-w-md items-stretch">
+      @for (tab of tabs(); track tab.path) {
+        <li class="flex-1">
+          <a
+            class="group flex h-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-bold text-muted transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand aria-[current=page]:text-brand"
+            routerLinkActive
+            ariaCurrentWhenActive="page"
+            [routerLink]="tab.path"
+            [routerLinkActiveOptions]="{ exact: tab.exact }"
+            [attr.data-tab-link]="tab.icon"
+          >
+            <span
+              class="relative grid h-8 w-14 place-items-center rounded-full transition group-aria-[current=page]:bg-brand-soft"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                @switch (tab.icon) {
+                  @case ('restaurants') {
+                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                    <path d="M7 2v20" />
+                    <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7" />
+                  }
+                  @case ('cart') {
+                    <path d="M5.5 8h13l-1.2 12h-10.6z" />
+                    <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+                  }
+                  @case ('log-in') {
+                    <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+                    <path d="M10 17l5-5-5-5" />
+                    <path d="M15 12H3" />
+                  }
+                  @case ('receipt') {
+                    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+                    <path d="M9 8h6" />
+                    <path d="M9 12h6" />
+                  }
+                  @case ('account') {
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21a8 8 0 0 1 16 0" />
+                  }
+                  @case ('bell') {
+                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                  }
+                  @case ('menu') {
+                    <path
+                      d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
+                    />
+                    <path d="M8 8h6M8 12h6M8 16h3" />
+                  }
+                  @case ('store') {
+                    <path d="M3 9l1.5-5h15L21 9" />
+                    <path d="M3 9a3 3 0 0 0 6 0a3 3 0 0 0 6 0a3 3 0 0 0 6 0" />
+                    <path d="M5 12v8h14v-8" />
+                    <path d="M10 20v-5h4v5" />
+                  }
+                  @case ('accounts') {
+                    <circle cx="9" cy="8" r="3.5" />
+                    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+                    <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
+                  }
+                }
+              </svg>
+              @if (badge(tab); as badge) {
+                <span
+                  aria-hidden="true"
+                  class="absolute -top-1 right-1.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-extrabold ring-2 ring-surface"
+                  [class]="tab.counter === 'pending' ? 'bg-brand text-white' : 'bg-accent text-ink'"
+                  data-tab-badge
+                >
+                  {{ badge }}
+                </span>
+              }
+            </span>
+            <span class="leading-tight whitespace-nowrap">
+              {{ tab.label }}<span class="sr-only">{{ hiddenDetail(tab) }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+}

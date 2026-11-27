@@ -1,14 +1,18 @@
-<header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+<header
+  class="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap sm:items-end sm:gap-4"
+>
   <div>
-    <p class="text-sm font-extrabold tracking-wide text-brand uppercase">{{ eyebrow() }}</p>
+    <p class="text-sm font-extrabold tracking-wide text-brand uppercase max-sm:hidden">
+      {{ eyebrow() }}
+    </p>
     <h1
       #title
       tabindex="-1"
-      class="mt-1 scroll-mt-24 text-3xl font-extrabold tracking-tight outline-none sm:text-4xl"
+      class="scroll-mt-24 text-2xl font-extrabold tracking-tight outline-none sm:mt-1 sm:text-4xl"
     >
       {{ heading() }}
     </h1>
-    <p class="mt-2 text-muted">{{ subtitle() }}</p>
+    <p class="mt-2 text-muted max-sm:hidden">{{ subtitle() }}</p>
   </div>
   <ng-content />
 </header>

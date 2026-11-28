@@ -247,6 +247,16 @@ Cualquiera, con o sin sesión, explora los restaurantes y lee sus menús. Solo s
 | Ver un restaurante  | `GET /api/v1/restaurants/{id}`           | Público | `200` + el recurso |
 | Ver el menú de uno  | `GET /api/v1/restaurants/{id}/catalog`   | Público | `200` + el menú    |
 
+La lista acepta tres filtros opcionales que se combinan:
+
+- `q`: parte del nombre, sin distinguir mayúsculas, hasta 60 caracteres (`%` y `_` se buscan como
+  texto, no como comodines).
+- `category`: una categoría de cocina (`PIZZA`, `BURGERS`…).
+- `open=true`: solo los que reciben pedidos ahora.
+
+Un filtro que no existe, como `category=LOST`, o una búsqueda más larga responden `400` con
+`validation_failed`. Los abiertos siguen primero.
+
 ```json
 {
   "items": [

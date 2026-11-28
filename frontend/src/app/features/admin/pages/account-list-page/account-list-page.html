@@ -25,6 +25,51 @@
   }
 </app-page-header>
 
+<div class="mt-4 grid gap-3">
+  <app-search-field
+    fieldId="account-search"
+    label="Buscar cuentas por nombre o correo"
+    placeholder="Busca por nombre o correo"
+    [value]="filters().text"
+    [maxLength]="searchLimit"
+    (searched)="search($event)"
+  />
+  <div
+    class="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+    data-filters
+  >
+    <div role="group" aria-label="Rol" class="flex gap-2 sm:flex-wrap">
+      <button
+        appChip
+        type="button"
+        [attr.aria-pressed]="filters().role === null"
+        (click)="pickRole(null)"
+      >
+        Todos los roles
+      </button>
+      @for (role of roles; track role.value) {
+        <button
+          appChip
+          type="button"
+          [attr.aria-pressed]="filters().role === role.value"
+          (click)="pickRole(role.value)"
+        >
+          {{ role.label }}
+        </button>
+      }
+    </div>
+    <span aria-hidden="true" class="my-2 w-px shrink-0 bg-line"></span>
+    <button
+      appChip
+      type="button"
+      [attr.aria-pressed]="filters().onlySuspended"
+      (click)="toggleSuspended()"
+    >
+      Solo suspendidas
+    </button>
+  </div>
+</div>
+
 @for (shown of list.notice.shown(); track shown.id) {
   <app-sticky-notice class="mt-6" [tone]="shown.tone" (dismissed)="list.notice.clear()">
     {{ shown.message }}
@@ -40,7 +85,29 @@
     (retry)="list.retry()"
   />
 } @else if (list.result(); as result) {
-  @if (result.items.length === 0) {
+  @if (result.items.length === 0 && filtering()) {
+    <app-empty-state
+      class="mt-6 block"
+      heading="No encontramos cuentas"
+      message="Prueba con otro nombre o quita los filtros."
+    >
+      <svg
+        emptyStateIcon
+        aria-hidden="true"
+        class="size-6"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <button appButton type="button" class="mt-1" (click)="clearFilters()">Quitar filtros</button>
+    </app-empty-state>
+  } @else if (result.items.length === 0) {
     <app-empty-state
       class="mt-6 block"
       heading="Todavía no hay cuentas"

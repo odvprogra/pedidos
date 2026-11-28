@@ -4,8 +4,9 @@ import { Router } from '@angular/router';
 import { Page } from '@core/http/page';
 import { ProblemDetails, toProblemDetails } from '@core/http/problem-details';
 import { ConfirmationSlot } from '@shared/ui/confirm-panel/confirmation-slot';
+import { Announcer } from '@shared/ui/live-region/announcer';
 import { NoticeSlot } from '@shared/ui/sticky-notice/notice-slot';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { ModerationAction, ModerationCopy } from '../models/moderation-action';
 
 export const MODERATION_PAGE_SIZE = 20;
@@ -24,6 +25,7 @@ export interface ModerationConfig<T extends Moderated> {
   apply(action: ModerationAction, item: T): Observable<T>;
   copyFor(action: ModerationAction, name: string): ModerationCopy;
   describeError(problem: ProblemDetails): string;
+  found?(total: number): string;
   heading(): Focusable | undefined;
   loadError(): Focusable | undefined;
 }
@@ -31,6 +33,8 @@ export interface ModerationConfig<T extends Moderated> {
 export class ModerationList<T extends Moderated> {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly announcer = inject(Announcer);
+  private request: Subscription | null = null;
   private readonly arrivedFromAnotherPage = Boolean(
     inject(Router).currentNavigation()?.previousNavigation,
   );
@@ -67,6 +71,11 @@ export class ModerationList<T extends Moderated> {
     this.load(page, true);
   }
 
+  refine(): void {
+    this.notice.clear();
+    this.load(0, false, false, true);
+  }
+
   retry(): void {
     if (this.busy()) {
       return;
@@ -96,7 +105,7 @@ export class ModerationList<T extends Moderated> {
       });
   }
 
-  private load(page: number, moveFocus: boolean, retrying = false): void {
+  private load(page: number, moveFocus: boolean, retrying = false, announce = false): void {
     this.requestedPage = page;
     this.retryingLoad.set(retrying);
     this.fetching.set(true);
@@ -104,7 +113,8 @@ export class ModerationList<T extends Moderated> {
       this.failure.set(null);
     }
     this.confirmation.close();
-    this.config
+    this.request?.unsubscribe();
+    this.request = this.config
       .list(page, MODERATION_PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -113,6 +123,9 @@ export class ModerationList<T extends Moderated> {
           this.failure.set(null);
           this.fetching.set(false);
           this.retryingLoad.set(false);
+          if (announce && this.config.found) {
+            this.announcer.announce(this.config.found(result.totalItems));
+          }
           if (moveFocus) {
             this.focus(() => this.config.heading());
           }

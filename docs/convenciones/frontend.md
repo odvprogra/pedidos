@@ -126,6 +126,9 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
   URL con `replaceUrl` (`?q=pollo&tipo=CHICKEN&abiertos=1`), así un enlace compartido abre la misma
   lista; al abrir la página se leen de ahí e ignoran los valores que no existen. Si no hay resultados
   con filtros, el vacío lo dice y ofrece "Quitar filtros", que devuelve el foco al buscador.
+  El panel del admin usa las mismas piezas (`app-search-field` y chips `appChip`), pero sin
+  guardar los filtros en la URL: `ModerationList.refine()` vuelve a pedir la primera página sin
+  mover el foco y anuncia lo encontrado con el `found()` de su configuración.
 - Las secciones de un panel, como Cuentas y Restaurantes en el del admin, se ven con el mismo riel,
   pero son enlaces dentro de un `nav` con nombre y la actual lleva `aria-current="page"`. Viven en
   una ruta contenedora con `<router-outlet>`, así la navegación no se repite y el enlace tocado no se

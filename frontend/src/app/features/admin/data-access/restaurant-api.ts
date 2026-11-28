@@ -3,6 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { Page } from '@core/http/page';
 import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
+import {
+  NO_RESTAURANT_FILTERS,
+  RestaurantFilters,
+  restaurantParams,
+} from '../models/admin-filters';
 import { ModerationAction } from '../models/moderation-action';
 import { RestaurantSummary } from '../models/restaurant-summary';
 
@@ -11,9 +16,13 @@ export class RestaurantApi {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/v1`;
 
-  list(page: number, size: number): Observable<Page<RestaurantSummary>> {
+  list(
+    page: number,
+    size: number,
+    filters: RestaurantFilters = NO_RESTAURANT_FILTERS,
+  ): Observable<Page<RestaurantSummary>> {
     return this.http.get<Page<RestaurantSummary>>(`${this.apiUrl}/admin/restaurants`, {
-      params: { page, size },
+      params: { ...restaurantParams(filters), page, size },
     });
   }
 

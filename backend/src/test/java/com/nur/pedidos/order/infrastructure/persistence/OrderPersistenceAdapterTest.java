@@ -8,6 +8,7 @@ import com.nur.pedidos.TestcontainersConfiguration;
 import com.nur.pedidos.order.domain.model.Order;
 import com.nur.pedidos.order.domain.model.OrderItem;
 import com.nur.pedidos.order.domain.model.OrderStatus;
+import com.nur.pedidos.order.domain.model.RejectionReason;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -57,6 +58,57 @@ class OrderPersistenceAdapterTest {
                         Order::getUpdatedAt)
                 .containsExactly(
                         saved.getId(), 7L, 4L, "La Casona", OrderStatus.PLACED, new BigDecimal("56.00"), NOW, NOW);
+    }
+
+    @Test
+    void savesTheContactOfTheCustomerTheNoteAndWhereToPickItUp() {
+        Order saved = adapter.save(order("45.00", item(10L, "Silpancho", "45.00", 1)));
+
+        assertThat(reload(saved))
+                .extracting(
+                        Order::getCustomerName,
+                        Order::getCustomerPhone,
+                        Order::getRestaurantAddress,
+                        Order::getNote,
+                        Order::getRejectionReason)
+                .containsExactly("Ana Rojas", "71234567", "Calle Sucre 245", "Sin cebolla", null);
+    }
+
+    @Test
+    void keepsAnOrderWithoutPhoneNorNote() {
+        Order saved = adapter.save(withContact(null, null, OrderStatus.PICKED_UP, null));
+
+        assertThat(reload(saved))
+                .extracting(Order::getCustomerName, Order::getCustomerPhone, Order::getNote)
+                .containsExactly("Ana Rojas", null, null);
+    }
+
+    @Test
+    void savesWhyTheRestaurantRejectedTheOrder() {
+        Order saved = adapter.save(order("45.00", item(10L, "Silpancho", "45.00", 1)));
+        flushAndClear();
+        Order order = adapter.findByIdForUpdate(saved.getId()).orElseThrow();
+
+        order.reject(RejectionReason.CLOSING, LATER);
+        adapter.save(order);
+
+        assertThat(reload(saved))
+                .extracting(Order::getStatus, Order::getRejectionReason, Order::getUpdatedAt)
+                .containsExactly(OrderStatus.REJECTED, RejectionReason.CLOSING, LATER);
+    }
+
+    @Test
+    void keepsARejectedOrderFromBeforeTheReasonsWithoutOne() {
+        Order saved = adapter.save(withContact("71234567", null, OrderStatus.REJECTED, null));
+
+        assertThat(reload(saved).getRejectionReason()).isNull();
+    }
+
+    @Test
+    void refusesAReasonOnAnOrderThatWasNotRejected() {
+        Order order = withContact("71234567", null, OrderStatus.CANCELLED, RejectionReason.TOO_BUSY);
+
+        assertThatThrownBy(() -> adapter.save(order)).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -235,9 +287,14 @@ class OrderPersistenceAdapterTest {
         adapter.save(new Order(
                 null,
                 7L,
+                "Ana Rojas",
+                "71234567",
                 4L,
                 "La Casona",
+                "Calle Sucre 245",
+                null,
                 OrderStatus.PLACED,
+                null,
                 new BigDecimal("45.00"),
                 NOW,
                 NOW,
@@ -245,9 +302,14 @@ class OrderPersistenceAdapterTest {
         adapter.save(new Order(
                 null,
                 7L,
+                "Ana Rojas",
+                "71234567",
                 5L,
                 "El Fogón",
+                "Av. Banzer 120",
+                null,
                 OrderStatus.PLACED,
+                null,
                 new BigDecimal("21.00"),
                 LATER,
                 LATER,
@@ -321,7 +383,38 @@ class OrderPersistenceAdapterTest {
 
     private static Order order(String total, OrderItem... items) {
         return new Order(
-                null, 7L, 4L, "La Casona", OrderStatus.PLACED, new BigDecimal(total), NOW, NOW, List.of(items));
+                null,
+                7L,
+                "Ana Rojas",
+                "71234567",
+                4L,
+                "La Casona",
+                "Calle Sucre 245",
+                "Sin cebolla",
+                OrderStatus.PLACED,
+                null,
+                new BigDecimal(total),
+                NOW,
+                NOW,
+                List.of(items));
+    }
+
+    private static Order withContact(String phone, String note, OrderStatus status, RejectionReason reason) {
+        return new Order(
+                null,
+                7L,
+                "Ana Rojas",
+                phone,
+                4L,
+                "La Casona",
+                "Calle Sucre 245",
+                note,
+                status,
+                reason,
+                new BigDecimal("45.00"),
+                NOW,
+                NOW,
+                List.of(item(10L, "Silpancho", "45.00", 1)));
     }
 
     private static Order at(Long restaurantId, OrderStatus status, String placedAt) {
@@ -329,9 +422,14 @@ class OrderPersistenceAdapterTest {
         return new Order(
                 null,
                 7L,
+                "Ana Rojas",
+                "71234567",
                 restaurantId,
                 "La Casona",
+                "Calle Sucre 245",
+                null,
                 status,
+                null,
                 new BigDecimal("45.00"),
                 at,
                 at,
@@ -343,9 +441,14 @@ class OrderPersistenceAdapterTest {
         return new Order(
                 null,
                 customerId,
+                "Ana Rojas",
+                "71234567",
                 4L,
                 "La Casona",
+                "Calle Sucre 245",
+                null,
                 OrderStatus.PLACED,
+                null,
                 new BigDecimal("45.00"),
                 at,
                 at,

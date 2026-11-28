@@ -11,6 +11,7 @@ import com.nur.pedidos.order.domain.model.OrderChange;
 import com.nur.pedidos.order.domain.model.OrderLine;
 import com.nur.pedidos.order.domain.model.OrderStatus;
 import com.nur.pedidos.order.domain.model.ProductSnapshot;
+import com.nur.pedidos.order.domain.model.RejectionReason;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -31,13 +32,14 @@ class OrderChangePublicationTest {
     private static final Long EL_FOGON = 5L;
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private final InMemoryCustomerDirectory customerDirectory = new InMemoryCustomerDirectory();
     private final InMemoryRestaurantDirectory restaurantDirectory = new InMemoryRestaurantDirectory();
     private final InMemoryProductCatalog productCatalog = new InMemoryProductCatalog();
     private final InMemoryOrderRepository orderRepository = new InMemoryOrderRepository();
     private final RecordingOrderChangePublisher orderChanges = new RecordingOrderChangePublisher();
 
-    private final PlaceOrderUseCase placeOrder =
-            new PlaceOrderUseCase(restaurantDirectory, productCatalog, orderRepository, orderChanges, clock);
+    private final PlaceOrderUseCase placeOrder = new PlaceOrderUseCase(
+            customerDirectory, restaurantDirectory, productCatalog, orderRepository, orderChanges, clock);
     private final AcceptOrderUseCase acceptOrder =
             new AcceptOrderUseCase(restaurantDirectory, orderRepository, orderChanges, clock);
     private final RejectOrderUseCase rejectOrder =
@@ -53,13 +55,15 @@ class OrderChangePublicationTest {
     @BeforeEach
     void openLaCasona() {
         restaurantDirectory.register(OWNER, LA_CASONA);
-        restaurantDirectory.takeOrders(LA_CASONA, "La Casona");
+        customerDirectory.register(CUSTOMER, "Ana Rojas", "71234567");
+        restaurantDirectory.takeOrders(LA_CASONA, "La Casona", "Calle Sucre 245");
         productCatalog.publish(LA_CASONA, new ProductSnapshot(10L, "Silpancho", new BigDecimal("45.00"), true));
     }
 
     @Test
     void announcesANewOrderToItsRestaurantAndItsCustomer() {
-        Order placed = placeOrder.execute(new PlaceOrderCommand(CUSTOMER, LA_CASONA, List.of(new OrderLine(10L, 2))));
+        Order placed =
+                placeOrder.execute(new PlaceOrderCommand(CUSTOMER, LA_CASONA, List.of(new OrderLine(10L, 2)), null));
 
         assertThat(orderChanges.published())
                 .containsExactly(new OrderChange(placed.getId(), LA_CASONA, CUSTOMER, OrderStatus.PLACED));
@@ -106,7 +110,7 @@ class OrderChangePublicationTest {
     private void change(Long orderId, OrderStatus to) {
         switch (to) {
             case ACCEPTED -> acceptOrder.execute(OWNER, orderId);
-            case REJECTED -> rejectOrder.execute(OWNER, orderId);
+            case REJECTED -> rejectOrder.execute(OWNER, orderId, RejectionReason.TOO_BUSY);
             case CANCELLED -> cancelOrder.execute(CUSTOMER, orderId);
             case IN_PREPARATION -> startPreparingOrder.execute(OWNER, orderId);
             case READY -> markOrderReady.execute(OWNER, orderId);

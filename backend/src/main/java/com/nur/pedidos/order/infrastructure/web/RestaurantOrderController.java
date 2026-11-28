@@ -10,6 +10,7 @@ import com.nur.pedidos.order.application.StartPreparingOrderUseCase;
 import com.nur.pedidos.order.domain.model.OrderStatus;
 import com.nur.pedidos.shared.infrastructure.security.CurrentUser;
 import com.nur.pedidos.shared.infrastructure.web.PageResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.Set;
@@ -20,6 +21,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -63,8 +65,11 @@ class RestaurantOrderController {
 
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasRole('OWNER')")
-    OrderResponse reject(@AuthenticationPrincipal CurrentUser owner, @PathVariable Long id) {
-        return OrderResponse.from(rejectOrder.execute(owner.id(), id));
+    OrderResponse reject(
+            @AuthenticationPrincipal CurrentUser owner,
+            @PathVariable Long id,
+            @Valid @RequestBody RejectOrderRequest body) {
+        return OrderResponse.from(rejectOrder.execute(owner.id(), id, body.reason()));
     }
 
     @PostMapping("/{id}/start-preparing")

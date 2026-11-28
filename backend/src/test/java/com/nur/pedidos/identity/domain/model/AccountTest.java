@@ -245,6 +245,55 @@ class AccountTest {
         assertThat(account.isSuspended()).isFalse();
     }
 
+    @Test
+    void registersAnAccountWithoutPhone() {
+        Account account = register("Ana Rojas", "ana@correo.com", PASSWORD, Role.CUSTOMER);
+
+        assertThat(account.getPhone()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "71234567        | 71234567",
+                "+591 712-34567  | +59171234567",
+                " (3) 345.6789   | 33456789",
+                "1234567         | 1234567",
+                "+123456789012345 | +123456789012345"
+            })
+    void keepsOnlyTheDigitsOfThePhone(String phone, String saved) {
+        Account account = register("Ana Rojas", "ana@correo.com", PASSWORD, Role.CUSTOMER);
+
+        account.changePhone(phone);
+
+        assertThat(account.getPhone()).isEqualTo(saved);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(
+            strings = {"   ", "123456", "1234567890123456", "7123456a", "71-23-45 6+7", "+", "++71234567", "７１２３４５６７"})
+    void rejectsAPhoneThatIsNotSevenToFifteenDigits(String phone) {
+        Account account = register("Ana Rojas", "ana@correo.com", PASSWORD, Role.CUSTOMER);
+
+        assertThatThrownBy(() -> account.changePhone(phone))
+                .isInstanceOf(DomainException.class)
+                .extracting("code")
+                .isEqualTo("identity.invalid_phone");
+        assertThat(account.getPhone()).isNull();
+    }
+
+    @Test
+    void replacesThePhoneItHad() {
+        Account account = register("Ana Rojas", "ana@correo.com", PASSWORD, Role.CUSTOMER);
+        account.changePhone("71234567");
+
+        account.changePhone("76543210");
+
+        assertThat(account.getPhone()).isEqualTo("76543210");
+    }
+
     private Account register(String name, String email, String password, Role role) {
         return Account.register(name, email, password, role, passwordHasher, NOW);
     }

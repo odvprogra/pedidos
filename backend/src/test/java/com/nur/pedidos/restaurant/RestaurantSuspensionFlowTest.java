@@ -30,7 +30,7 @@ class RestaurantSuspensionFlowTest {
     @Test
     void aSuspendedRestaurantDisappearsForCustomersAndStopsTakingOrders() {
         Menu menu = openRestaurantWithMenu("rosa@suspension.com");
-        Account customer = register("ana@suspension.com", "CUSTOMER");
+        Account customer = registerCustomer("ana@suspension.com");
 
         expectRestaurant(admin().act(restaurant(menu, "suspend")), false, true);
 
@@ -48,7 +48,7 @@ class RestaurantSuspensionFlowTest {
     @Test
     void theOwnerOfASuspendedRestaurantCannotOpenItButFinishesTheOrdersInProgress() {
         Menu menu = openRestaurantWithMenu("luis@suspension.com");
-        Account customer = register("carla@suspension.com", "CUSTOMER");
+        Account customer = registerCustomer("carla@suspension.com");
         Long accepted = place(customer, menu);
         Long pending = place(customer, menu);
         expectStatus(menu.owner().act(MINE + "/orders/" + accepted + "/accept"), "ACCEPTED");
@@ -72,7 +72,7 @@ class RestaurantSuspensionFlowTest {
     @Test
     void aCustomerStillFollowsAndCancelsTheirPendingOrderOnceTheRestaurantIsSuspended() {
         Menu menu = openRestaurantWithMenu("eva@suspension.com");
-        Account customer = register("pablo@suspension.com", "CUSTOMER");
+        Account customer = registerCustomer("pablo@suspension.com");
         Long orderId = place(customer, menu);
 
         admin().act(restaurant(menu, "suspend")).expectStatus().isOk();
@@ -84,7 +84,7 @@ class RestaurantSuspensionFlowTest {
     @Test
     void aReactivatedRestaurantComesBackClosedUntilItsOwnerOpensIt() {
         Menu menu = openRestaurantWithMenu("marta@suspension.com");
-        Account customer = register("sofia@suspension.com", "CUSTOMER");
+        Account customer = registerCustomer("sofia@suspension.com");
         Account admin = admin();
         admin.act(restaurant(menu, "suspend")).expectStatus().isOk();
 
@@ -245,6 +245,14 @@ class RestaurantSuspensionFlowTest {
         return new Account(client, session, csrfToken);
     }
 
+    private Account registerCustomer(String email) {
+        Account customer = register(email, "CUSTOMER");
+        customer.put("/api/v1/auth/me/phone", new PhoneBody("71234567"))
+                .expectStatus()
+                .isOk();
+        return customer;
+    }
+
     private String csrfToken() {
         return client.get()
                 .uri("/api/health")
@@ -265,6 +273,17 @@ class RestaurantSuspensionFlowTest {
 
         RestTestClient.ResponseSpec post(String uri, Object body) {
             return client.post()
+                    .uri(uri)
+                    .cookie("SESSION", session)
+                    .cookie("XSRF-TOKEN", csrfToken)
+                    .header("X-XSRF-TOKEN", csrfToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .exchange();
+        }
+
+        RestTestClient.ResponseSpec put(String uri, Object body) {
+            return client.put()
                     .uri(uri)
                     .cookie("SESSION", session)
                     .cookie("XSRF-TOKEN", csrfToken)
@@ -299,6 +318,8 @@ class RestaurantSuspensionFlowTest {
     private record OrderBody(Long restaurantId, List<LineBody> items) {}
 
     private record LineBody(Long productId, int quantity) {}
+
+    private record PhoneBody(String phone) {}
 
     private record RestaurantView(Long id, boolean open, boolean suspended) {}
 

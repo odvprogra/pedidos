@@ -15,9 +15,14 @@ public class Order {
 
     private final Long id;
     private final Long customerId;
+    private final String customerName;
+    private final String customerPhone;
     private final Long restaurantId;
     private final String restaurantName;
+    private final String restaurantAddress;
+    private final String note;
     private OrderStatus status;
+    private RejectionReason rejectionReason;
     private final BigDecimal total;
     private final Instant placedAt;
     private Instant updatedAt;
@@ -26,18 +31,28 @@ public class Order {
     public Order(
             Long id,
             Long customerId,
+            String customerName,
+            String customerPhone,
             Long restaurantId,
             String restaurantName,
+            String restaurantAddress,
+            String note,
             OrderStatus status,
+            RejectionReason rejectionReason,
             BigDecimal total,
             Instant placedAt,
             Instant updatedAt,
             List<OrderItem> items) {
         this.id = id;
         this.customerId = customerId;
+        this.customerName = customerName;
+        this.customerPhone = customerPhone;
         this.restaurantId = restaurantId;
         this.restaurantName = restaurantName;
+        this.restaurantAddress = restaurantAddress;
+        this.note = note;
         this.status = status;
+        this.rejectionReason = rejectionReason;
         this.total = total;
         this.placedAt = placedAt;
         this.updatedAt = updatedAt;
@@ -45,7 +60,12 @@ public class Order {
     }
 
     public static Order place(
-            Long customerId, RestaurantSnapshot restaurant, OrderLines lines, List<ProductSnapshot> menu, Instant now) {
+            CustomerSnapshot customer,
+            RestaurantSnapshot restaurant,
+            OrderLines lines,
+            List<ProductSnapshot> menu,
+            String note,
+            Instant now) {
         Map<Long, ProductSnapshot> menuById =
                 menu.stream().collect(Collectors.toMap(ProductSnapshot::id, Function.identity()));
         List<OrderItem> items = lines.lines().stream()
@@ -53,10 +73,15 @@ public class Order {
                 .toList();
         return new Order(
                 null,
-                customerId,
+                customer.id(),
+                customer.name(),
+                customer.phone(),
                 restaurant.id(),
                 restaurant.name(),
+                restaurant.address(),
+                stripToNull(note),
                 OrderStatus.PLACED,
+                null,
                 totalOf(items),
                 now,
                 now,
@@ -67,8 +92,12 @@ public class Order {
         moveTo(OrderStatus.ACCEPTED, now);
     }
 
-    public void reject(Instant now) {
+    public void reject(RejectionReason reason, Instant now) {
+        if (reason == null) {
+            throw new DomainException("order.rejection_reason_required", "Elige por qué rechazas el pedido");
+        }
         moveTo(OrderStatus.REJECTED, now);
+        this.rejectionReason = reason;
     }
 
     public void startPreparing(Instant now) {
@@ -112,5 +141,9 @@ public class Order {
 
     private static BigDecimal totalOf(List<OrderItem> items) {
         return items.stream().map(OrderItem::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static String stripToNull(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
     }
 }

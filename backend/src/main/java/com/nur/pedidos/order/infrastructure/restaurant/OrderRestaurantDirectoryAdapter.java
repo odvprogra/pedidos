@@ -23,7 +23,7 @@ class OrderRestaurantDirectoryAdapter implements RestaurantDirectory {
         if (!restaurant.acceptsOrders()) {
             throw new RestaurantUnavailableException();
         }
-        return new RestaurantSnapshot(restaurant.getId(), restaurant.getName());
+        return new RestaurantSnapshot(restaurant.getId(), restaurant.getName(), restaurant.getAddress());
     }
 
     @Override

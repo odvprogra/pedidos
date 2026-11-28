@@ -2,6 +2,7 @@ package com.nur.pedidos.order.infrastructure.persistence;
 
 import com.nur.pedidos.order.domain.model.Order;
 import com.nur.pedidos.order.domain.model.OrderStatus;
+import com.nur.pedidos.order.domain.model.RejectionReason;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -39,15 +40,31 @@ class OrderEntity {
     @Column(nullable = false)
     private Long customerId;
 
+    @Column(nullable = false, length = 100)
+    private String customerName;
+
+    @Column(length = 16)
+    private String customerPhone;
+
     @Column(nullable = false)
     private Long restaurantId;
 
     @Column(nullable = false, length = 120)
     private String restaurantName;
 
+    @Column(nullable = false, length = 200)
+    private String restaurantAddress;
+
+    @Column(length = 200)
+    private String note;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private OrderStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private RejectionReason rejectionReason;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
@@ -68,9 +85,14 @@ class OrderEntity {
         OrderEntity entity = new OrderEntity();
         entity.setId(order.getId());
         entity.setCustomerId(order.getCustomerId());
+        entity.setCustomerName(order.getCustomerName());
+        entity.setCustomerPhone(order.getCustomerPhone());
         entity.setRestaurantId(order.getRestaurantId());
         entity.setRestaurantName(order.getRestaurantName());
+        entity.setRestaurantAddress(order.getRestaurantAddress());
+        entity.setNote(order.getNote());
         entity.setStatus(order.getStatus());
+        entity.setRejectionReason(order.getRejectionReason());
         entity.setTotal(order.getTotal());
         entity.setPlacedAt(order.getPlacedAt());
         entity.setUpdatedAt(order.getUpdatedAt());
@@ -84,9 +106,14 @@ class OrderEntity {
         return new Order(
                 id,
                 customerId,
+                customerName,
+                customerPhone,
                 restaurantId,
                 restaurantName,
+                restaurantAddress,
+                note,
                 status,
+                rejectionReason,
                 total,
                 placedAt,
                 updatedAt,

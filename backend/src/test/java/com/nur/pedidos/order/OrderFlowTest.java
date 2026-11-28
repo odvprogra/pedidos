@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 class OrderFlowTest {
 
     private static final String MINE = "/api/v1/restaurants/mine/orders";
+    private static final ReasonBody TOO_BUSY = new ReasonBody("TOO_BUSY");
 
     @Autowired
     private RestTestClient client;
@@ -30,7 +31,7 @@ class OrderFlowTest {
     @Test
     void aCustomerOrdersFromTheMenuOfAnOpenRestaurant() {
         Menu menu = openRestaurantWithMenu("rosa@pedido.com");
-        Account customer = register("ana@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("ana@pedido.com");
 
         var result = customer.post(
                         "/api/v1/orders",
@@ -56,9 +57,113 @@ class OrderFlowTest {
     }
 
     @Test
+    void theOwnerSeesWhoToHandTheOrderToAndTheCustomerSeesWhereToPickItUp() {
+        Menu menu = openRestaurantWithMenu("noemi@pedido.com");
+        Account customer = registerCustomer("julia@pedido.com");
+
+        Long orderId = customer.post(
+                        "/api/v1/orders",
+                        new NotedOrderBody(
+                                menu.restaurantId(), List.of(new LineBody(menu.silpancho(), 1)), "  Sin cebolla "))
+                .expectStatus()
+                .isCreated()
+                .expectBody(IdView.class)
+                .returnResult()
+                .getResponseBody()
+                .id();
+
+        menu.owner()
+                .get(MINE)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.items[0].id")
+                .isEqualTo(orderId)
+                .jsonPath("$.items[0].customerName")
+                .isEqualTo("Rosa Mamani")
+                .jsonPath("$.items[0].customerPhone")
+                .isEqualTo("71234567")
+                .jsonPath("$.items[0].note")
+                .isEqualTo("Sin cebolla");
+        customer.get("/api/v1/orders/" + orderId)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.restaurantAddress")
+                .isEqualTo("Calle Sucre 245");
+    }
+
+    @Test
+    void aCustomerAddsTheirPhoneBeforeTheirFirstOrder() {
+        Menu menu = openRestaurantWithMenu("ofelia@pedido.com");
+        Account customer = register("hector@pedido.com", "CUSTOMER");
+
+        customer.post("/api/v1/orders", silpanchoFrom(menu))
+                .expectStatus()
+                .isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
+                .expectBody()
+                .jsonPath("$.code")
+                .isEqualTo("order.phone_required");
+        menu.owner().get(MINE).expectBody().jsonPath("$.totalItems").isEqualTo(0);
+
+        customer.put("/api/v1/auth/me/phone", new PhoneBody("+591 765-43210"))
+                .expectStatus()
+                .isOk();
+
+        customer.post("/api/v1/orders", silpanchoFrom(menu))
+                .expectStatus()
+                .isCreated()
+                .expectBody()
+                .jsonPath("$.customerPhone")
+                .isEqualTo("+59176543210");
+    }
+
+    @Test
+    void anOrderKeepsThePhoneItWasPlacedWithWhenTheCustomerChangesIt() {
+        Menu menu = openRestaurantWithMenu("rita@pedido.com");
+        Account customer = registerCustomer("omar@pedido.com");
+        Long orderId = place(customer, menu);
+
+        customer.put("/api/v1/auth/me/phone", new PhoneBody("76543210"))
+                .expectStatus()
+                .isOk();
+
+        customer.get("/api/v1/orders/" + orderId)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.customerPhone")
+                .isEqualTo("71234567");
+    }
+
+    @Test
+    void theCustomerSeesWhyTheRestaurantRejectedTheirOrder() {
+        Menu menu = openRestaurantWithMenu("pia@pedido.com");
+        Account customer = registerCustomer("ines@pedido.com");
+        Long orderId = place(customer, menu);
+
+        menu.owner()
+                .post(MINE + "/" + orderId + "/reject", new ReasonBody("OUT_OF_STOCK"))
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.status")
+                .isEqualTo("REJECTED");
+
+        customer.get("/api/v1/orders/" + orderId)
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.status")
+                .isEqualTo("REJECTED")
+                .jsonPath("$.rejectionReason")
+                .isEqualTo("OUT_OF_STOCK");
+    }
+
+    @Test
     void aCustomerCannotOrderFromARestaurantThatClosed() {
         Menu menu = openRestaurantWithMenu("luis@pedido.com");
-        Account customer = register("carla@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("carla@pedido.com");
         menu.owner().act("/api/v1/restaurants/mine/close").expectStatus().isNoContent();
 
         customer.post("/api/v1/orders", silpanchoFrom(menu))
@@ -72,7 +177,7 @@ class OrderFlowTest {
     @Test
     void aCustomerCannotOrderAProductThatSoldOut() {
         Menu menu = openRestaurantWithMenu("eva@pedido.com");
-        Account customer = register("pablo@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("pablo@pedido.com");
         menu.owner()
                 .act("/api/v1/restaurants/mine/products/" + menu.silpancho() + "/mark-sold-out")
                 .expectStatus()
@@ -88,7 +193,7 @@ class OrderFlowTest {
 
     @Test
     void aCustomerIsToldThatAnUnknownRestaurantIsNotTakingOrders() {
-        Account customer = register("diego@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("diego@pedido.com");
 
         customer.post("/api/v1/orders", new OrderBody(999_999L, List.of(new LineBody(1L, 1))))
                 .expectStatus()
@@ -101,7 +206,7 @@ class OrderFlowTest {
     @Test
     void aCustomerFollowsTheirPendingOrderAndCancelsIt() {
         Menu menu = openRestaurantWithMenu("marta@pedido.com");
-        Account customer = register("sofia@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("sofia@pedido.com");
         Long orderId = place(customer, menu);
 
         customer.get("/api/v1/orders")
@@ -138,8 +243,8 @@ class OrderFlowTest {
     @Test
     void aCustomerCannotSeeNorCancelTheOrderOfAnotherCustomer() {
         Menu menu = openRestaurantWithMenu("hugo@pedido.com");
-        Long orderId = place(register("vale@pedido.com", "CUSTOMER"), menu);
-        Account intruder = register("tomas@pedido.com", "CUSTOMER");
+        Long orderId = place(registerCustomer("vale@pedido.com"), menu);
+        Account intruder = registerCustomer("tomas@pedido.com");
 
         intruder.get("/api/v1/orders/" + orderId)
                 .expectStatus()
@@ -164,7 +269,7 @@ class OrderFlowTest {
     @Test
     void anOrderGoesFromPlacedToPickedUpEvenAfterTheRestaurantCloses() {
         Menu menu = openRestaurantWithMenu("nora@pedido.com");
-        Account customer = register("leo@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("leo@pedido.com");
         Long orderId = place(customer, menu);
 
         menu.owner()
@@ -202,7 +307,7 @@ class OrderFlowTest {
     void anOrderKeepsThePriceOfTheMomentItWasPlacedWhenTheOwnerChangesIt() {
         Menu menu = openRestaurantWithMenu("vera@pedido.com");
         Long majadito = createProduct(menu.owner(), menu.categoryId(), "Majadito", "35");
-        Account customer = register("irene@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("irene@pedido.com");
         Long orderId = customer.post(
                         "/api/v1/orders", new OrderBody(menu.restaurantId(), List.of(new LineBody(majadito, 2))))
                 .expectStatus()
@@ -242,7 +347,7 @@ class OrderFlowTest {
     @Test
     void theOwnerCannotAcceptAnOrderTheCustomerAlreadyCancelled() {
         Menu menu = openRestaurantWithMenu("olga@pedido.com");
-        Account customer = register("mateo@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("mateo@pedido.com");
         Long orderId = place(customer, menu);
         expectStatus(customer.act("/api/v1/orders/" + orderId + "/cancel"), "CANCELLED");
 
@@ -260,11 +365,11 @@ class OrderFlowTest {
     @Test
     void anOwnerCannotSeeNorChangeTheOrdersOfAnotherRestaurant() {
         Menu menu = openRestaurantWithMenu("gina@pedido.com");
-        Long orderId = place(register("raul@pedido.com", "CUSTOMER"), menu);
+        Long orderId = place(registerCustomer("raul@pedido.com"), menu);
         Menu other = openRestaurantWithMenu("ivan@pedido.com");
 
         other.owner()
-                .act(MINE + "/" + orderId + "/reject")
+                .post(MINE + "/" + orderId + "/reject", TOO_BUSY)
                 .expectStatus()
                 .isForbidden()
                 .expectBody()
@@ -290,10 +395,10 @@ class OrderFlowTest {
     @ValueSource(strings = {"accept", "reject", "start-preparing", "mark-ready", "mark-picked-up"})
     void aCustomerCannotChangeTheStatusOfTheirOwnOrder(String action) {
         Menu menu = openRestaurantWithMenu("owner-" + action + "@pedido.com");
-        Account customer = register("customer-" + action + "@pedido.com", "CUSTOMER");
+        Account customer = registerCustomer("customer-" + action + "@pedido.com");
         Long orderId = place(customer, menu);
 
-        customer.act(MINE + "/" + orderId + "/" + action)
+        customer.post(MINE + "/" + orderId + "/" + action, TOO_BUSY)
                 .expectStatus()
                 .isForbidden()
                 .expectBody()
@@ -306,7 +411,7 @@ class OrderFlowTest {
     @Test
     void aVisitorWithoutSessionCannotOrderNorReadOrders() {
         Menu menu = openRestaurantWithMenu("elsa@pedido.com");
-        Long orderId = place(register("bruno@pedido.com", "CUSTOMER"), menu);
+        Long orderId = place(registerCustomer("bruno@pedido.com"), menu);
         String csrfToken = csrfToken();
 
         client.post()
@@ -404,6 +509,14 @@ class OrderFlowTest {
         return new Account(client, session, csrfToken);
     }
 
+    private Account registerCustomer(String email) {
+        Account customer = register(email, "CUSTOMER");
+        customer.put("/api/v1/auth/me/phone", new PhoneBody("71234567"))
+                .expectStatus()
+                .isOk();
+        return customer;
+    }
+
     private String csrfToken() {
         return client.get()
                 .uri("/api/health")
@@ -465,6 +578,12 @@ class OrderFlowTest {
     private record IdView(Long id) {}
 
     private record OrderBody(Long restaurantId, List<LineBody> items) {}
+
+    private record NotedOrderBody(Long restaurantId, List<LineBody> items, String note) {}
+
+    private record PhoneBody(String phone) {}
+
+    private record ReasonBody(String reason) {}
 
     private record LineBody(Long productId, int quantity) {}
 

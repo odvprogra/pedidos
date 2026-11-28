@@ -36,8 +36,12 @@ class OrderPersistenceAdapter implements OrderRepository {
     }
 
     @Override
-    public PageResult<Order> findPage(int page, int size) {
-        return pageOf(jpaRepository.findAll(newestFirst(page, size)), page, size);
+    public PageResult<Order> findPage(Set<OrderStatus> statuses, int page, int size) {
+        PageRequest request = newestFirst(page, size);
+        Page<OrderEntity> entities = statuses.isEmpty()
+                ? jpaRepository.findAll(request)
+                : jpaRepository.findAllByStatusIn(statuses, request);
+        return pageOf(entities, page, size);
     }
 
     @Override

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.nur.pedidos.TestcontainersConfiguration;
 import com.nur.pedidos.identity.domain.model.Account;
+import com.nur.pedidos.identity.domain.model.AccountSearch;
 import com.nur.pedidos.identity.domain.model.Role;
 import com.nur.pedidos.identity.domain.port.FakePasswordHasher;
 import com.nur.pedidos.shared.domain.model.PageResult;
@@ -100,8 +101,8 @@ class AccountPersistenceAdapterTest {
         adapter.save(luis);
         adapter.save(register("carla@correo.com"));
 
-        PageResult<Account> firstPage = adapter.findPageInRegistrationOrder(0, 2);
-        PageResult<Account> secondPage = adapter.findPageInRegistrationOrder(1, 2);
+        PageResult<Account> firstPage = adapter.findPageInRegistrationOrder(AccountSearch.EVERYONE, 0, 2);
+        PageResult<Account> secondPage = adapter.findPageInRegistrationOrder(AccountSearch.EVERYONE, 1, 2);
 
         assertThat(firstPage.items())
                 .extracting(Account::getEmail, Account::isSuspended)
@@ -112,12 +113,38 @@ class AccountPersistenceAdapterTest {
     }
 
     @Test
+    void findsAccountsByPartOfTheirNameOrEmailByRoleAndBySuspension() {
+        adapter.save(Account.register("Ana Rojas", "ana@correo.com", "secreta123", Role.CUSTOMER, passwordHasher, NOW));
+        Account luis = Account.register("Luis Pérez", "luis@fogon.com", "secreta123", Role.OWNER, passwordHasher, NOW);
+        luis.suspend();
+        adapter.save(luis);
+        adapter.save(Account.register("Carla 100%", "carla@correo.com", "secreta123", Role.OWNER, passwordHasher, NOW));
+
+        assertThat(adapter.findPageInRegistrationOrder(new AccountSearch("FOGON", null, false), 0, 20)
+                        .items())
+                .extracting(Account::getName)
+                .containsExactly("Luis Pérez");
+        assertThat(adapter.findPageInRegistrationOrder(new AccountSearch("rojas", null, false), 0, 20)
+                        .items())
+                .extracting(Account::getName)
+                .containsExactly("Ana Rojas");
+        assertThat(adapter.findPageInRegistrationOrder(new AccountSearch("100%", null, false), 0, 20)
+                        .items())
+                .extracting(Account::getName)
+                .containsExactly("Carla 100%");
+        assertThat(adapter.findPageInRegistrationOrder(new AccountSearch(null, Role.OWNER, true), 0, 20)
+                        .items())
+                .extracting(Account::getName)
+                .containsExactly("Luis Pérez");
+    }
+
+    @Test
     void returnsAnEmptyPageAfterTheLastOneWithTheRealTotals() {
         adapter.save(register("ana@correo.com"));
         adapter.save(register("luis@correo.com"));
         adapter.save(register("carla@correo.com"));
 
-        PageResult<Account> result = adapter.findPageInRegistrationOrder(5, 2);
+        PageResult<Account> result = adapter.findPageInRegistrationOrder(AccountSearch.EVERYONE, 5, 2);
 
         assertThat(result.items()).isEmpty();
         assertThat(result.page()).isEqualTo(5);
@@ -127,7 +154,7 @@ class AccountPersistenceAdapterTest {
 
     @Test
     void returnsAnEmptyPageWhenThereAreNoAccounts() {
-        PageResult<Account> result = adapter.findPageInRegistrationOrder(0, 20);
+        PageResult<Account> result = adapter.findPageInRegistrationOrder(AccountSearch.EVERYONE, 0, 20);
 
         assertThat(result.items()).isEmpty();
         assertThat(result.totalItems()).isZero();

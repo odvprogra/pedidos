@@ -13,6 +13,8 @@ import com.nur.pedidos.restaurant.application.SuspendRestaurantUseCase;
 import com.nur.pedidos.restaurant.domain.exception.RestaurantNotFoundException;
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
 import com.nur.pedidos.restaurant.domain.model.RestaurantCategory;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantState;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import com.nur.pedidos.shared.infrastructure.security.SecurityConfig;
 import java.time.Instant;
@@ -49,7 +51,7 @@ class AdminRestaurantControllerTest {
 
     @Test
     void listsTheFirstPageOfEveryRestaurantAsAdmin() {
-        when(listAllRestaurants.execute(0, 20))
+        when(listAllRestaurants.execute(RestaurantModerationSearch.EVERY_RESTAURANT, 0, 20))
                 .thenReturn(new PageResult<>(
                         List.of(
                                 restaurant(4L, "La Casona", "Comida criolla", true, false),
@@ -95,7 +97,8 @@ class AdminRestaurantControllerTest {
     @ParameterizedTest
     @CsvSource({"0, 1", "2, 20", "1000000, 100"})
     void listsTheRequestedPageAndSize(int page, int size) {
-        when(listAllRestaurants.execute(page, size)).thenReturn(new PageResult<>(List.of(), page, size, 45));
+        when(listAllRestaurants.execute(RestaurantModerationSearch.EVERY_RESTAURANT, page, size))
+                .thenReturn(new PageResult<>(List.of(), page, size, 45));
 
         var response = mvc.get().uri(LIST + "?page=" + page + "&size=" + size).with(sessionOf("ADMIN", 1L));
 
@@ -104,7 +107,7 @@ class AdminRestaurantControllerTest {
             assertThat(json).extractingPath("$.size").isEqualTo(size);
             assertThat(json).extractingPath("$.totalItems").isEqualTo(45);
         });
-        verify(listAllRestaurants).execute(page, size);
+        verify(listAllRestaurants).execute(RestaurantModerationSearch.EVERY_RESTAURANT, page, size);
     }
 
     @ParameterizedTest
@@ -287,5 +290,27 @@ class AdminRestaurantControllerTest {
                 open,
                 suspended,
                 NOW);
+    }
+
+    @Test
+    void searchesTheRestaurantsOfThePanelByNameAndState() {
+        RestaurantModerationSearch search = new RestaurantModerationSearch("casona", RestaurantState.SUSPENDED);
+        when(listAllRestaurants.execute(search, 0, 20)).thenReturn(new PageResult<>(List.of(), 0, 20, 0));
+
+        var response = mvc.get().uri(LIST + "?q=casona&state=SUSPENDED").with(sessionOf("ADMIN", 1L));
+
+        assertThat(response).hasStatus(HttpStatus.OK);
+        verify(listAllRestaurants).execute(search, 0, 20);
+    }
+
+    @Test
+    void rejectsAStateThatDoesNotExist() {
+        var response = mvc.get().uri(LIST + "?state=GONE").with(sessionOf("ADMIN", 1L));
+
+        assertThat(response).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.code").isEqualTo("validation_failed");
+            assertThat(json).extractingPath("$.errors[0].field").isEqualTo("state");
+        });
+        verifyNoInteractions(listAllRestaurants);
     }
 }

@@ -99,6 +99,9 @@ crea el backend al arrancar, con `ADMIN_EMAIL` y `ADMIN_PASSWORD` (ver la config
 | Suspender cuenta | `POST /api/v1/accounts/{id}/suspend`    | Admin  | `204`              |
 | Reactivar cuenta | `POST /api/v1/accounts/{id}/reactivate` | Admin  | `204`              |
 
+La lista acepta `q` (parte del nombre o del correo, hasta 60 caracteres), `role` (`CUSTOMER`,
+`OWNER` o `ADMIN`) y `suspended=true` (solo las suspendidas). Un valor que no existe responde `400`.
+
 ```json
 {
   "items": [
@@ -307,6 +310,9 @@ Suspender saca un local de la plataforma sin borrar sus datos.
 | Suspender restaurante | `POST /api/v1/restaurants/{id}/suspend`        | Admin  | `200` + el recurso |
 | Reactivar restaurante | `POST /api/v1/restaurants/{id}/reactivate`     | Admin  | `200` + el recurso |
 
+La lista acepta `q` (parte del nombre) y `state` (`OPEN`, `CLOSED` o `SUSPENDED`). A diferencia de la
+pública, incluye los suspendidos.
+
 ```json
 {
   "items": [
@@ -509,6 +515,9 @@ El admin consulta todos los pedidos, de cualquier cliente y restaurante, sin cam
 | Operación          | Ruta                                      | Acceso | Respuesta                     |
 | ------------------ | ----------------------------------------- | ------ | ----------------------------- |
 | Listar los pedidos | `GET /api/v1/admin/orders?page=0&size=20` | Admin  | `200` + una página de pedidos |
+
+Acepta `status` repetido (`?status=PICKED_UP&status=REJECTED&status=CANCELLED`) para ver solo esos
+estados, como la lista del dueño.
 
 - Cada pedido tiene la forma del pedido del cliente, ítems incluidos, y van los más nuevos primero
   (`placed_at desc, id desc`). La paginación es la de siempre.

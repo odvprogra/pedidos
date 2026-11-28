@@ -1,6 +1,7 @@
 package com.nur.pedidos.restaurant.application;
 
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
 import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
 import com.nur.pedidos.restaurant.domain.port.RestaurantRepository;
 import com.nur.pedidos.shared.domain.model.PageResult;
@@ -65,9 +66,10 @@ class InMemoryRestaurantRepository implements RestaurantRepository {
     }
 
     @Override
-    public PageResult<Restaurant> findPageInRegistrationOrder(int page, int size) {
+    public PageResult<Restaurant> findPageInRegistrationOrder(RestaurantModerationSearch search, int page, int size) {
         return pageOf(
                 restaurants.values().stream()
+                        .filter(search::matches)
                         .sorted(Comparator.comparing(Restaurant::getId))
                         .toList(),
                 page,

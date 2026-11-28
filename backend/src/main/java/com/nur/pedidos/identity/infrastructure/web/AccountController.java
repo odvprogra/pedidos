@@ -3,9 +3,12 @@ package com.nur.pedidos.identity.infrastructure.web;
 import com.nur.pedidos.identity.application.ListAccountsUseCase;
 import com.nur.pedidos.identity.application.ReactivateAccountUseCase;
 import com.nur.pedidos.identity.application.SuspendAccountUseCase;
+import com.nur.pedidos.identity.domain.model.AccountSearch;
+import com.nur.pedidos.identity.domain.model.Role;
 import com.nur.pedidos.shared.infrastructure.web.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,9 +32,13 @@ class AccountController {
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     PageResponse<AccountSummaryResponse> list(
+            @RequestParam(required = false) @Size(max = AccountSearch.MAX_TEXT_LENGTH) String q,
+            @RequestParam(required = false) Role role,
+            @RequestParam(defaultValue = "false") boolean suspended,
             @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PageResponse.from(listAccounts.execute(page, size), AccountSummaryResponse::from);
+        AccountSearch search = new AccountSearch(q, role, suspended);
+        return PageResponse.from(listAccounts.execute(search, page, size), AccountSummaryResponse::from);
     }
 
     @PostMapping("/{id}/suspend")

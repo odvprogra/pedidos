@@ -44,8 +44,8 @@ class InMemoryOrderRepository implements OrderRepository {
     }
 
     @Override
-    public PageResult<Order> findPage(int page, int size) {
-        return pageOf(order -> true, page, size);
+    public PageResult<Order> findPage(Set<OrderStatus> statuses, int page, int size) {
+        return pageOf(order -> statuses.isEmpty() || statuses.contains(order.getStatus()), page, size);
     }
 
     @Override

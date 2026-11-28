@@ -1,6 +1,7 @@
 package com.nur.pedidos.restaurant.infrastructure.persistence;
 
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
 import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
 import com.nur.pedidos.restaurant.domain.port.RestaurantRepository;
 import com.nur.pedidos.shared.domain.model.PageResult;
@@ -85,8 +86,35 @@ class RestaurantPersistenceAdapter implements RestaurantRepository {
     }
 
     @Override
-    public PageResult<Restaurant> findPageInRegistrationOrder(int page, int size) {
-        return toPageResult(jpaRepository.findAll(PageRequest.of(page, size, REGISTRATION_ORDER)), page, size);
+    public PageResult<Restaurant> findPageInRegistrationOrder(RestaurantModerationSearch search, int page, int size) {
+        return toPageResult(
+                jpaRepository.findAll(moderatedMatching(search), PageRequest.of(page, size, REGISTRATION_ORDER)),
+                page,
+                size);
+    }
+
+    private static Specification<RestaurantEntity> moderatedMatching(RestaurantModerationSearch search) {
+        return (root, query, builder) -> {
+            List<Predicate> rules = new ArrayList<>();
+            if (search.state() != null) {
+                switch (search.state()) {
+                    case OPEN -> {
+                        rules.add(builder.isFalse(root.get("suspended")));
+                        rules.add(builder.isTrue(root.get("open")));
+                    }
+                    case CLOSED -> {
+                        rules.add(builder.isFalse(root.get("suspended")));
+                        rules.add(builder.isFalse(root.get("open")));
+                    }
+                    case SUSPENDED -> rules.add(builder.isTrue(root.get("suspended")));
+                }
+            }
+            if (search.text() != null) {
+                String pattern = "%" + escapeLike(search.text().toLowerCase(Locale.ROOT)) + "%";
+                rules.add(builder.like(builder.lower(root.get("name")), pattern, LIKE_ESCAPE));
+            }
+            return builder.and(rules.toArray(Predicate[]::new));
+        };
     }
 
     private static PageResult<Restaurant> toPageResult(Page<RestaurantEntity> entities, int page, int size) {

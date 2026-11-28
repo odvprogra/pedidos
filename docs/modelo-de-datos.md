@@ -6,7 +6,9 @@ cómo se escriben las migraciones, en [backend.md](convenciones/backend.md#migra
 
 Cada tabla entra con la migración de la feature que la usa: `identity` (`V1__create_accounts.sql`),
 `restaurant` (`V2__create_restaurants.sql`), `catalog` (`V3__create_catalog.sql`) y `order`
-(`V4__create_orders.sql`).
+(`V4__create_orders.sql`). Los datos de contacto del pedido (teléfono de la cuenta, nombre y teléfono
+del cliente, dirección del local, nota y motivo de rechazo) entran juntos en
+`V7__add_customer_contact_to_orders.sql`.
 
 ## Vista general
 
@@ -48,6 +50,7 @@ excepción: se copian tal cual del esquema de `spring-session-jdbc`, con sus col
 | `email`         | `varchar(254)` | no   | Único. Se guarda sin espacios y en minúsculas                   |
 | `password_hash` | `varchar(100)` | no   | BCrypt con el prefijo `{bcrypt}` de `DelegatingPasswordEncoder` |
 | `role`          | `varchar(20)`  | no   | `CUSTOMER`, `OWNER` o `ADMIN`, con `check`                      |
+| `phone`         | `varchar(16)`  | sí   | Teléfono del cliente: dígitos con un `+` opcional adelante      |
 | `suspended`     | `boolean`      | no   | `false` por defecto                                             |
 | `created_at`    | `timestamptz`  | no   |                                                                 |
 
@@ -58,6 +61,12 @@ excepción: se copian tal cual del esquema de `spring-session-jdbc`, con sus col
   del admin.
 - El rol no cambia después del registro. La regla de la contraseña, el primer admin y la suspensión
   son los de [ADR-0008](adr/0008-autenticacion-con-sesion-y-roles.md).
+- El teléfono lo carga el cliente desde su cuenta o antes de confirmar su primer pedido; el registro
+  no lo pide. Es obligatorio para pedir y queda en `null` hasta que lo carga. El dominio lo normaliza
+  antes de guardarlo: le quita espacios, guiones, puntos y paréntesis, y lo que queda tiene que ser
+  de 7 a 15 dígitos con un `+` opcional adelante (`+591 712-34567` se guarda `+59171234567`). Si no
+  cumple, `422` con `identity.invalid_phone`. Solo lo cambia el cliente; se puede reemplazar, no
+  borrar.
 
 ### Sesiones
 
@@ -172,21 +181,38 @@ dueño las muestra todas.
 El carrito no tiene tabla: vive en el frontend hasta que el cliente confirma. Está en `core/cart`
 porque lo usan dos features (`restaurants` agrega productos y `cart` lo confirma), se guarda en
 `localStorage` para que sobreviva a una recarga o al paso por el ingreso, y se vacía al confirmar o
-al cerrar sesión. Tiene productos de un solo restaurante. Explorar restaurantes y menús no exige
-sesión; confirmar exige el rol `CUSTOMER`.
+al cerrar sesión. Tiene productos de un solo restaurante y la nota para el local, que también
+sobrevive al paso por el ingreso. Explorar restaurantes y menús no exige sesión; confirmar exige el
+rol `CUSTOMER`.
 
 ### `orders`
 
-| Columna           | Tipo            | Nulo | Notas                                    |
-| ----------------- | --------------- | ---- | ---------------------------------------- |
-| `id`              | `bigint`        | no   | Es también el número del pedido (#42)    |
-| `customer_id`     | `bigint`        | no   | Id de `accounts`                         |
-| `restaurant_id`   | `bigint`        | no   | Id de `restaurants`                      |
-| `restaurant_name` | `varchar(120)`  | no   | Copia del nombre al confirmar            |
-| `status`          | `varchar(20)`   | no   | Uno de los estados de abajo, con `check` |
-| `total`           | `numeric(12,2)` | no   | `check (total > 0)`                      |
-| `placed_at`       | `timestamptz`   | no   | Cuándo se confirmó                       |
-| `updated_at`      | `timestamptz`   | no   | Último cambio de estado                  |
+| Columna              | Tipo            | Nulo | Notas                                                        |
+| -------------------- | --------------- | ---- | ------------------------------------------------------------ |
+| `id`                 | `bigint`        | no   | Es también el número del pedido (#42)                        |
+| `customer_id`        | `bigint`        | no   | Id de `accounts`                                             |
+| `customer_name`      | `varchar(100)`  | no   | Copia del nombre de la cuenta al confirmar                   |
+| `customer_phone`     | `varchar(16)`   | sí   | Copia del teléfono al confirmar                              |
+| `restaurant_id`      | `bigint`        | no   | Id de `restaurants`                                          |
+| `restaurant_name`    | `varchar(120)`  | no   | Copia del nombre al confirmar                                |
+| `restaurant_address` | `varchar(200)`  | no   | Copia de la dirección al confirmar: dónde se retira          |
+| `note`               | `varchar(200)`  | sí   | Nota del cliente para el local ("sin cebolla")               |
+| `status`             | `varchar(20)`   | no   | Uno de los estados de abajo, con `check`                     |
+| `rejection_reason`   | `varchar(20)`   | sí   | Por qué el local lo rechazó, con `check`; solo si se rechazó |
+| `total`              | `numeric(12,2)` | no   | `check (total > 0)`                                          |
+| `placed_at`          | `timestamptz`   | no   | Cuándo se confirmó                                           |
+| `updated_at`         | `timestamptz`   | no   | Último cambio de estado                                      |
+
+- `customer_phone` es `null` solo en los pedidos confirmados antes de la migración
+  `V7__add_customer_contact_to_orders.sql`; todo pedido nuevo lo trae. Cuando se pueda borrar una
+  cuenta (punto 11 de [hacia-produccion.md](hacia-produccion.md)), sus pedidos pasados se
+  anonimizan dejando el teléfono en `null`.
+- La migración completa `customer_name` y `restaurant_address` de los pedidos que ya existían con
+  el nombre actual de la cuenta y la dirección actual del restaurante. Es una copia de una sola vez
+  dentro de la migración: el código de `order` sigue sin leer `accounts` ni `restaurants`.
+- `rejection_reason` tiene `check (rejection_reason in ('OUT_OF_STOCK', 'CLOSING', 'TOO_BUSY'))` y
+  `orders_rejection_reason_status_check`, que solo lo permite con `status = 'REJECTED'`. Los
+  pedidos rechazados antes de `V7` quedan sin motivo.
 
 ### `order_items`
 
@@ -207,26 +233,31 @@ claves foráneas se mapean como columnas `Long`.
 
 ### Confirmar un pedido
 
-El frontend manda el restaurante y, por cada producto, su id y la cantidad. Nunca manda precios ni
-el total. El caso de uso rechaza el pedido con `422` si:
+El frontend manda el restaurante, por cada producto su id y la cantidad, y la nota opcional. Nunca
+manda precios, el total, el nombre ni el teléfono. El caso de uso rechaza el pedido con `422` si:
 
 | Regla                                                        | Código                         |
 | ------------------------------------------------------------ | ------------------------------ |
 | No tiene productos                                           | `order.empty`                  |
 | Una cantidad está fuera de 1 a 99                            | `order.invalid_quantity`       |
 | Un producto se repite                                        | `order.duplicate_product`      |
+| La cuenta del cliente no tiene teléfono                      | `order.phone_required`         |
 | El restaurante no existe, está cerrado o está suspendido     | `order.restaurant_unavailable` |
 | Un producto no existe, es de otro restaurante o está agotado | `order.product_unavailable`    |
 
 Las reglas se revisan en el orden de la tabla y responde la primera que falla. Las tres primeras
-miran solo el pedido (`OrderLines`), así que se revisan antes de consultar a `restaurant` y a
-`catalog`. Que el restaurante reciba pedidos lo decide `Restaurant.acceptsOrders()`: abierto y no
-suspendido.
+miran solo el pedido (`OrderLines`), así que se revisan antes de consultar a `identity`, a
+`restaurant` y a `catalog`. Que el restaurante reciba pedidos lo decide `Restaurant.acceptsOrders()`:
+abierto y no suspendido.
 
-Si todo está bien, copia el nombre del restaurante y el nombre y el precio actual de cada producto,
-calcula el total como la suma de precio por cantidad y crea el pedido en `PLACED`. Después de eso,
-el pedido no depende del catálogo: editar, agotar o borrar un producto, o renombrar el restaurante,
-no cambia los pedidos ya confirmados.
+La nota se guarda sin espacios a los costados, y una nota vacía queda en `null`. Más de 200
+caracteres responde `400` con `validation_failed` y el campo `note`.
+
+Si todo está bien, copia el nombre y el teléfono de la cuenta, el nombre y la dirección del
+restaurante y el nombre y el precio actual de cada producto, calcula el total como la suma de precio
+por cantidad y crea el pedido en `PLACED`. Después de eso, el pedido no depende de los otros
+módulos: editar, agotar o borrar un producto, renombrar o mudar el restaurante, o cambiar el nombre o
+el teléfono de la cuenta no cambia los pedidos ya confirmados.
 
 ### Estados
 
@@ -253,12 +284,25 @@ stateDiagram-v2
 | `IN_PREPARATION` | En preparación | EN PREPARACIÓN  | `startPreparing(now)` |
 | `READY`          | Listo          | LISTO           | `markReady(now)`      |
 | `PICKED_UP`      | Completado     | COMPLETADO      | `markPickedUp(now)`   |
-| `REJECTED`       | Rechazado      | —               | `reject(now)`         |
+| `REJECTED`       | Rechazado      | —               | `reject(reason, now)` |
 | `CANCELLED`      | Cancelado      | —               | `cancel(now)`         |
 
 `PICKED_UP` es el COMPLETADO del enunciado: sin envío, el pedido termina cuando el cliente lo retira.
 `IN_PREPARATION` entró con la migración `V5__add_order_in_preparation_status.sql`, que amplía el
 `check` de `status`.
+
+Al rechazar, el dueño elige un motivo de una lista fija (`RejectionReason`), que el cliente ve en el
+detalle de su pedido:
+
+| Motivo         | En la interfaz           |
+| -------------- | ------------------------ |
+| `OUT_OF_STOCK` | Se agotó un producto     |
+| `CLOSING`      | El local está por cerrar |
+| `TOO_BUSY`     | Hay demasiados pedidos   |
+
+Rechazar sin motivo responde `400` con `validation_failed` y el campo `reason`. El rechazo
+automático por falta de respuesta del punto 8 de [hacia-produccion.md](hacia-produccion.md) sumará
+su propio motivo con una migración que amplíe el `check`.
 
 - Solo esas transiciones son válidas. Cualquier otra responde `409` con `order.invalid_transition`,
   también repetir la misma: aceptar un pedido aceptado o cancelar uno cancelado. Las decide
@@ -300,8 +344,10 @@ plataforma y no lleva un índice propio: la tabla es chica y la usa una sola per
 | `orders.restaurant_id`                               | `restaurants.id` | El puerto `RestaurantDirectory` de `order`               |
 | `order_items.product_id`                             | `products.id`    | El puerto `ProductCatalog` de `order`, al confirmar      |
 
-`order` depende de `catalog` y de `restaurant`; `catalog` depende de `restaurant`; `restaurant` e
-`identity` no dependen de nadie. No hay ciclos.
+El nombre y el teléfono que copia el pedido los trae el puerto `CustomerDirectory` de `order`, que
+llama a `GetAccountUseCase` de `identity`. `order` depende de `catalog`, de `restaurant` y de
+`identity`; `catalog` depende de `restaurant`; `restaurant` e `identity` no dependen de nadie. No hay
+ciclos.
 
 ## Imágenes
 
@@ -315,6 +361,5 @@ placeholder de la marca.
 ## Fuera del modelo
 
 Se dejaron afuera para mantener el alcance. Cada uno entra después con su propia migración si hace
-falta: horarios de atención, teléfono del restaurante, orden manual de las
-categorías, nota del pedido, nombre del cliente en el pedido, cancelar después de aceptar, reseñas y
-favoritos.
+falta: horarios de atención, teléfono del restaurante, orden manual de las categorías, notas por
+producto, cancelar después de aceptar, reseñas y favoritos.

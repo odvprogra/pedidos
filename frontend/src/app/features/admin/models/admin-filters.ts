@@ -24,7 +24,7 @@ export const NO_RESTAURANT_FILTERS: RestaurantFilters = { text: '', state: null 
 export const ROLE_FILTERS: { value: Role; label: string }[] = [
   { value: 'CUSTOMER', label: 'Clientes' },
   { value: 'OWNER', label: 'Dueños' },
-  { value: 'ADMIN', label: 'Admins' },
+  { value: 'ADMIN', label: 'Administradores' },
 ];
 
 export const STATE_FILTERS: { value: RestaurantStateFilter; label: string }[] = [
@@ -96,9 +96,15 @@ export function foundRestaurants(total: number): string {
   return total === 1 ? 'Encontramos 1 restaurante.' : `Encontramos ${total} restaurantes.`;
 }
 
-export function foundOrders(total: number): string {
+export const EMPTY_ORDER_GROUP: Record<OrderGroup, string> = {
+  all: 'Todavía no hay pedidos',
+  active: 'No hay pedidos en curso',
+  finished: 'No hay pedidos terminados',
+};
+
+export function foundOrders(total: number, group: OrderGroup = 'all'): string {
   if (total === 0) {
-    return 'No hay pedidos en esa lista.';
+    return `${EMPTY_ORDER_GROUP[group]}.`;
   }
   return total === 1 ? 'Encontramos 1 pedido.' : `Encontramos ${total} pedidos.`;
 }

@@ -9,6 +9,7 @@ import {
   inject,
   signal,
   viewChild,
+  ElementRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -23,10 +24,17 @@ import { Pagination } from '@shared/ui/pagination/pagination';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { PlatformOrderRow } from '../../components/platform-order-row/platform-order-row';
 import { Announcer } from '@shared/ui/live-region/announcer';
+import { Button } from '@shared/ui/button/button';
 import { Chip } from '@shared/ui/chip/chip';
 import { Subscription } from 'rxjs';
 import { PlatformOrderApi } from '../../data-access/platform-order-api';
-import { ORDER_GROUPS, OrderGroup, foundOrders, statusesOf } from '../../models/admin-filters';
+import {
+  EMPTY_ORDER_GROUP,
+  ORDER_GROUPS,
+  OrderGroup,
+  foundOrders,
+  statusesOf,
+} from '../../models/admin-filters';
 import {
   PlatformOrder,
   countPlatformOrders,
@@ -39,6 +47,7 @@ const PAGE_SIZE = 20;
   selector: 'app-platform-order-list-page',
   imports: [
     Announce,
+    Button,
     Chip,
     CountPill,
     EmptyState,
@@ -61,12 +70,14 @@ export class PlatformOrderListPage implements OnInit {
     inject(Router).currentNavigation()?.previousNavigation,
   );
   private readonly announcer = inject(Announcer);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private requestedPage = 0;
   private request: Subscription | null = null;
 
   protected readonly placeholders = [1, 2, 3];
   protected readonly groups = ORDER_GROUPS;
   protected readonly shownGroup = signal<OrderGroup>('all');
+  protected readonly emptyHeading = computed(() => EMPTY_ORDER_GROUP[this.shownGroup()]);
   protected readonly result = signal<Page<PlatformOrder> | null>(null);
   protected readonly loading = signal(true);
   protected readonly problem = signal<string | null>(null);
@@ -87,6 +98,14 @@ export class PlatformOrderListPage implements OnInit {
 
   protected retry(): void {
     this.load(this.requestedPage, true, true);
+  }
+
+  protected showAll(): void {
+    this.pickGroup('all');
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>('[data-group="all"]')?.focus(),
+      { injector: this.injector },
+    );
   }
 
   protected pickGroup(group: OrderGroup): void {
@@ -119,7 +138,7 @@ export class PlatformOrderListPage implements OnInit {
           this.loading.set(false);
           this.retrying.set(false);
           if (announce) {
-            this.announcer.announce(foundOrders(result.totalItems));
+            this.announcer.announce(foundOrders(result.totalItems, this.shownGroup()));
           }
           if (moveFocus) {
             afterNextRender(() => this.header()?.focus(), { injector: this.injector });

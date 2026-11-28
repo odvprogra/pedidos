@@ -23,6 +23,7 @@ import { AccountRow } from '../../components/account-row/account-row';
 import { Role } from '@core/auth/account';
 import { Button } from '@shared/ui/button/button';
 import { Chip } from '@shared/ui/chip/chip';
+import { ToggleChip } from '@shared/ui/chip/toggle-chip';
 import { SearchField } from '@shared/ui/search-field/search-field';
 import { AccountApi } from '../../data-access/account-api';
 import {
@@ -52,6 +53,7 @@ import { AccountSummary } from '../../models/account-summary';
     Pagination,
     SearchField,
     Skeleton,
+    ToggleChip,
     StickyNotice,
   ],
   templateUrl: './account-list-page.html',

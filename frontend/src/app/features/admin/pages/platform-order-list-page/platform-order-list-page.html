@@ -27,16 +27,12 @@
   }
 </app-page-header>
 
-<div
-  role="group"
-  aria-label="Qué pedidos ver"
-  class="mt-4 flex gap-2 overflow-x-auto py-1"
-  data-filters
->
+<div role="group" aria-label="Qué pedidos ver" class="mt-4 flex flex-wrap gap-2 py-1" data-filters>
   @for (group of groups; track group.value) {
     <button
       appChip
       type="button"
+      [attr.data-group]="group.value"
       [attr.aria-pressed]="shownGroup() === group.value"
       (click)="pickGroup(group.value)"
     >
@@ -57,11 +53,11 @@
   @if (result.items.length === 0) {
     <app-empty-state
       class="mt-6 block"
-      [heading]="shownGroup() === 'all' ? 'Todavía no hay pedidos' : 'No hay pedidos en esta lista'"
+      [heading]="emptyHeading()"
       [message]="
         shownGroup() === 'all'
           ? 'Cuando un cliente confirme su primer pedido, aparece aquí con su estado.'
-          : 'Mira los demás pedidos con Todos.'
+          : 'Puedes ver todos los pedidos de la plataforma.'
       "
     >
       <svg
@@ -79,8 +75,12 @@
         <path d="M9 8h6" />
         <path d="M9 12h6" />
       </svg>
+      @if (shownGroup() !== 'all') {
+        <button appButton type="button" class="mt-1" (click)="showAll()">Ver todos</button>
+      }
     </app-empty-state>
   } @else {
+    <h2 class="sr-only">Pedidos de la plataforma</h2>
     <div
       class="mt-6 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition-opacity"
       data-order-list
@@ -89,7 +89,7 @@
     >
       <div
         aria-hidden="true"
-        class="hidden gap-4 border-b border-line bg-canvas px-4 py-2.5 text-xs font-extrabold tracking-wide text-muted uppercase md:grid md:grid-cols-platform-orders"
+        class="hidden gap-4 border-b border-line bg-canvas px-4 py-2.5 text-xs font-extrabold tracking-wide text-muted uppercase lg:grid lg:grid-cols-platform-orders"
       >
         <span>Pedido</span>
         <span>Fecha</span>

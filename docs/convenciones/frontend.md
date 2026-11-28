@@ -88,8 +88,9 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
 - Las listas del panel del admin (cuentas y restaurantes) comparten esa lógica, y la de suspender y
   reactivar, en `ModerationList` (`features/admin/data-access`). Es una clase con señales de solo
   lectura que la página crea en un campo, porque usa `inject()`, y a la que le pasa un
-  `ModerationConfig`: cómo listar, cómo aplicar la acción, sus textos, sus errores y adónde va el
-  foco. Se prueba sola con una configuración falsa; la página solo dibuja.
+  `ModerationConfig`: cómo listar, cómo aplicar la acción, sus textos, sus errores, adónde va el
+  foco y, si filtra, cómo anunciar lo encontrado (`found`). `refine()` vuelve a la primera página
+  con los filtros nuevos sin mover el foco y descarta la respuesta de un pedido anterior. Se prueba sola con una configuración falsa; la página solo dibuja.
 - Una acción que afecta a otra persona, como suspender una cuenta, o que no se puede deshacer, como
   borrar un producto del menú, se confirma dentro de la misma fila o tarjeta con `app-confirm-panel`
   (`@shared/ui`), sin modal: el foco va a "Cancelar" al abrir la pregunta, Escape la cierra y el
@@ -117,7 +118,10 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
 - Elegir qué parte de una lista ver, como "En curso" o "Terminados" en los pedidos del dueño, son
   botones con `aria-pressed` dentro de un `role="group"` con nombre: un riel `bg-surface` con borde
   y el elegido en `bg-brand` con texto blanco. Cambiar de filtro vuelve a la primera página y lleva
-  el foco al título, como cambiar de página.
+  el foco al título, como cambiar de página. Los chips (`appChip`) son otra cosa: filtran una lista sin
+  cambiar de vista (tipos de comida, roles, "Todos · En curso · Terminados" del admin) y dejan el
+  foco donde estaba. Un filtro que se prende y se apaga solo, como "Solo abiertos" o "Solo
+  suspendidas", es `app-toggle-chip`: va primero, separado del grupo, y muestra ✓ cuando está activo.
 - Buscar y filtrar una lista, como la de restaurantes, es la excepción a "cambiar de filtro lleva el
   foco al título": el foco se queda en el buscador o en el chip que se tocó y el resultado se anuncia
   en la región fija ("Encontramos 6 restaurantes."). El buscador es `app-search-field`

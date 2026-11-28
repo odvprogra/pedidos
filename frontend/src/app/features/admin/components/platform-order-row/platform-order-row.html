@@ -1,23 +1,25 @@
 <article
-  class="flex flex-col gap-1 px-4 py-3 md:grid md:grid-cols-platform-orders md:items-center md:gap-4"
+  class="flex flex-col gap-1 px-4 py-3 lg:grid lg:grid-cols-platform-orders lg:items-center lg:gap-4"
   [attr.aria-labelledby]="headingId()"
 >
-  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:contents">
-    <h3 class="font-extrabold wrap-anywhere md:order-1" [id]="headingId()">
+  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:contents">
+    <h3 class="font-extrabold wrap-anywhere lg:order-1" [id]="headingId()">
       Pedido #{{ order().id }} · {{ order().restaurantName }}
     </h3>
-    <span class="md:order-5">
+    <span class="lg:order-5">
       <app-order-status-badge size="sm" data-status [status]="order().status" />
     </span>
   </div>
-  <div class="flex items-baseline justify-between gap-3 md:contents">
-    <p class="flex min-w-0 flex-col text-sm text-muted md:contents">
-      <time class="whitespace-nowrap md:order-2" [attr.datetime]="order().placedAt">
+  <div class="flex items-baseline justify-between gap-3 lg:contents">
+    <p class="flex min-w-0 flex-col text-sm text-muted lg:contents">
+      <time class="whitespace-nowrap lg:order-2" [attr.datetime]="order().placedAt">
         {{ placedAt() }}
       </time>
-      <span class="line-clamp-2 wrap-anywhere text-ink md:order-3" data-items>{{ items() }}</span>
+      <span class="line-clamp-2 wrap-anywhere text-ink lg:order-3" data-items>
+        <span class="sr-only">. Productos: </span>{{ items() }}
+      </span>
     </p>
-    <span class="shrink-0 font-extrabold whitespace-nowrap md:order-4 md:text-right" data-total>
+    <span class="shrink-0 font-extrabold whitespace-nowrap lg:order-4 lg:text-right" data-total>
       <span class="sr-only">Total: </span>{{ total() }}
     </span>
   </div>

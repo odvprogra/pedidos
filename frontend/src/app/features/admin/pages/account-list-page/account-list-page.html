@@ -34,11 +34,16 @@
     [maxLength]="searchLimit"
     (searched)="search($event)"
   />
-  <div
-    class="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-    data-filters
-  >
-    <div role="group" aria-label="Rol" class="flex gap-2 sm:flex-wrap">
+  <div class="flex flex-wrap items-center gap-2 py-1" data-filters>
+    <app-toggle-chip
+      tone="danger"
+      [pressed]="filters().onlySuspended"
+      (toggled)="toggleSuspended()"
+    >
+      Solo suspendidas
+    </app-toggle-chip>
+    <span aria-hidden="true" class="h-7 w-px shrink-0 bg-line"></span>
+    <div role="group" aria-label="Rol" class="flex flex-wrap gap-2">
       <button
         appChip
         type="button"
@@ -58,15 +63,6 @@
         </button>
       }
     </div>
-    <span aria-hidden="true" class="my-2 w-px shrink-0 bg-line"></span>
-    <button
-      appChip
-      type="button"
-      [attr.aria-pressed]="filters().onlySuspended"
-      (click)="toggleSuspended()"
-    >
-      Solo suspendidas
-    </button>
   </div>
 </div>
 
@@ -89,7 +85,11 @@
     <app-empty-state
       class="mt-6 block"
       heading="No encontramos cuentas"
-      message="Prueba con otro nombre o quita los filtros."
+      [message]="
+        filters().text.trim()
+          ? 'Prueba con otro nombre o correo, o quita los filtros.'
+          : 'Ninguna cuenta coincide con esos filtros.'
+      "
     >
       <svg
         emptyStateIcon

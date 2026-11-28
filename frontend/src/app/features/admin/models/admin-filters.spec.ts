@@ -40,5 +40,6 @@ describe('the filters of the admin panel', () => {
     expect(foundAccounts(0)).toBe('No encontramos cuentas con esos filtros.');
     expect(foundAccounts(1)).toBe('Encontramos 1 cuenta.');
     expect(foundOrders(12)).toBe('Encontramos 12 pedidos.');
+    expect(foundOrders(0, 'active')).toBe('No hay pedidos en curso.');
   });
 });

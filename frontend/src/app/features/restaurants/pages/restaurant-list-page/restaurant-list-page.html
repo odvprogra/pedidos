@@ -40,36 +40,14 @@
       class="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
       data-filters
     >
-      <button
-        type="button"
-        class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        [class]="
-          filters().onlyOpen
-            ? 'border-success bg-success text-white'
-            : 'border-line bg-surface text-ink hover:bg-canvas'
-        "
-        [attr.aria-pressed]="filters().onlyOpen"
+      <app-toggle-chip
         data-only-open
-        (click)="toggleOpen()"
+        tone="success"
+        [pressed]="filters().onlyOpen"
+        (toggled)="toggleOpen()"
       >
-        @if (filters().onlyOpen) {
-          <svg
-            aria-hidden="true"
-            class="size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        } @else {
-          <span aria-hidden="true" class="size-2 rounded-full bg-success"></span>
-        }
         Solo abiertos
-      </button>
+      </app-toggle-chip>
       <span aria-hidden="true" class="my-2 w-px shrink-0 bg-line"></span>
       <div role="group" aria-label="Tipo de comida" class="flex gap-2 sm:flex-wrap">
         <button

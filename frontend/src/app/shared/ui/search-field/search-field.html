@@ -1,0 +1,52 @@
+<label class="sr-only" [for]="fieldId()">{{ label() }}</label>
+<div class="relative">
+  <svg
+    aria-hidden="true"
+    class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.25"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+  <input
+    #field
+    type="text"
+    role="searchbox"
+    inputmode="search"
+    enterkeyhint="search"
+    autocomplete="off"
+    class="min-h-12 w-full rounded-xl border border-line bg-surface pr-12 pl-11 text-base shadow-sm placeholder:text-muted focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand"
+    data-search-field
+    [id]="fieldId()"
+    [placeholder]="placeholder()"
+    [value]="text()"
+    [attr.maxlength]="maxLength()"
+    (input)="typed($event)"
+    (keydown.escape)="clear()"
+  />
+  @if (text()) {
+    <button
+      type="button"
+      class="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand"
+      (click)="clear()"
+    >
+      <svg
+        aria-hidden="true"
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+      >
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+      <span class="sr-only">Borrar búsqueda</span>
+    </button>
+  }
+</div>

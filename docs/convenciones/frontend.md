@@ -118,6 +118,14 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
   botones con `aria-pressed` dentro de un `role="group"` con nombre: un riel `bg-surface` con borde
   y el elegido en `bg-brand` con texto blanco. Cambiar de filtro vuelve a la primera página y lleva
   el foco al título, como cambiar de página.
+- Buscar y filtrar una lista, como la de restaurantes, es la excepción a "cambiar de filtro lleva el
+  foco al título": el foco se queda en el buscador o en el chip que se tocó y el resultado se anuncia
+  en la región fija ("Encontramos 6 restaurantes."). El buscador es `app-search-field`
+  (`@shared/ui`): espera 300 ms sin teclear antes de buscar, y Escape o "Borrar búsqueda" lo vacían.
+  Los chips son botones con `aria-pressed` dentro de un `role="group"`. Los filtros se escriben en la
+  URL con `replaceUrl` (`?q=pollo&tipo=CHICKEN&abiertos=1`), así un enlace compartido abre la misma
+  lista; al abrir la página se leen de ahí e ignoran los valores que no existen. Si no hay resultados
+  con filtros, el vacío lo dice y ofrece "Quitar filtros", que devuelve el foco al buscador.
 - Las secciones de un panel, como Cuentas y Restaurantes en el del admin, se ven con el mismo riel,
   pero son enlaces dentro de un `nav` con nombre y la actual lleva `aria-current="page"`. Viven en
   una ruta contenedora con `<router-outlet>`, así la navegación no se repite y el enlace tocado no se

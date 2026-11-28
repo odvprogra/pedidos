@@ -23,6 +23,7 @@ import { toProblemDetails } from '@core/http/problem-details';
 import { BackLink } from '@shared/ui/back-link/back-link';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { Button } from '@shared/ui/button/button';
+import { Chip } from '@shared/ui/chip/chip';
 import { SecondaryButton } from '@shared/ui/button/secondary-button';
 import { ConfirmationSlot } from '@shared/ui/confirm-panel/confirmation-slot';
 import { Announce } from '@shared/ui/live-region/announce';
@@ -61,6 +62,7 @@ const MISSING_TITLE = 'Restaurante no encontrado | Pedidos';
     BackLink,
     Button,
     CartSummary,
+    Chip,
     EmptyState,
     LoadError,
     MenuItem,

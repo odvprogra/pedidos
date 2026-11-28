@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Page } from '@core/http/page';
 import { Announcer } from '@shared/ui/live-region/announcer';
 import { Restaurant } from '../../models/restaurant';
@@ -66,11 +66,11 @@ describe('RestaurantListPage', () => {
   }
 
   function names(): string[] {
-    return Array.from(page().querySelectorAll('li h2'), (name) => name.textContent?.trim() ?? '');
+    return Array.from(page().querySelectorAll('li h3'), (name) => name.textContent?.trim() ?? '');
   }
 
   function list(): HTMLElement | null {
-    return page().querySelector('ul');
+    return page().querySelector('[data-restaurant-list]');
   }
 
   function button(label: string): HTMLButtonElement {
@@ -215,6 +215,129 @@ describe('RestaurantListPage', () => {
       await respond(pageOf([LA_CASONA]));
 
       expect(document.activeElement).not.toBe(page().querySelector('h1'));
+    });
+  });
+
+  describe('searching and filtering', () => {
+    function searchBox(): HTMLInputElement {
+      return page().querySelector('[data-search-field]') as HTMLInputElement;
+    }
+
+    function chip(label: string): HTMLButtonElement {
+      const found = Array.from(
+        page().querySelectorAll<HTMLButtonElement>('[data-filters] button'),
+      ).find((candidate) => candidate.textContent?.trim().endsWith(label));
+      if (!found) {
+        throw new Error(`No filter says ${label}`);
+      }
+      return found;
+    }
+
+    function filtered(params: Record<string, string>) {
+      return httpTesting.expectOne(
+        (candidate) =>
+          candidate.url === LIST_URL &&
+          Object.entries(params).every(([name, value]) => candidate.params.get(name) === value),
+      );
+    }
+
+    it('searches by name after a short pause and announces how many it found', async () => {
+      await respond(pageOf([LA_CASONA, EL_FOGON]));
+      searchBox().focus();
+
+      searchBox().value = 'casona';
+      searchBox().dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      httpTesting.expectNone((candidate) => candidate.params.has('q'));
+      await new Promise((resolve) => setTimeout(resolve, 350));
+
+      filtered({ q: 'casona', page: '0' }).flush(pageOf([LA_CASONA]));
+      await fixture.whenStable();
+
+      expect(names()).toEqual(['La Casona']);
+      expect(announced()).toContain('Encontramos 1 restaurante.');
+      expect(document.activeElement).toBe(searchBox());
+    });
+
+    it('filters by cuisine and by those open now right away and keeps it in the address', async () => {
+      await respond(pageOf([LA_CASONA, EL_FOGON]));
+
+      chip('Pizzas').click();
+      await fixture.whenStable();
+      filtered({ category: 'PIZZA' }).flush(pageOf([LA_CASONA]));
+      await fixture.whenStable();
+      chip('Solo abiertos').click();
+      await fixture.whenStable();
+      filtered({ category: 'PIZZA', open: 'true' }).flush(pageOf([LA_CASONA]));
+      await fixture.whenStable();
+
+      expect(chip('Pizzas').getAttribute('aria-pressed')).toBe('true');
+      expect(chip('Todos los tipos').getAttribute('aria-pressed')).toBe('false');
+      expect(chip('Solo abiertos').getAttribute('aria-pressed')).toBe('true');
+      expect(TestBed.inject(Router).url).toBe('/?tipo=PIZZA&abiertos=1');
+    });
+
+    it('shows the closed restaurants apart, after the open ones', async () => {
+      await respond(pageOf([LA_CASONA, EL_FOGON]));
+
+      const closedHeading = page().querySelector('[data-closed-heading]');
+      expect(closedHeading?.textContent?.trim()).toBe('Cerrados por ahora');
+      const closedList = closedHeading?.nextElementSibling;
+      expect(
+        Array.from(closedList?.querySelectorAll('h3') ?? [], (name) => name.textContent?.trim()),
+      ).toEqual(['El Fogón']);
+    });
+
+    it('says when no restaurant is open and offers to see them all', async () => {
+      await respond(pageOf([LA_CASONA, EL_FOGON]));
+      chip('Solo abiertos').click();
+      await fixture.whenStable();
+      filtered({ open: 'true' }).flush(pageOf([]));
+      await fixture.whenStable();
+
+      expect(text()).toContain('Ningún restaurante está abierto ahora');
+
+      button('Ver todos').click();
+      await fixture.whenStable();
+      const request = expectPage(0);
+      expect(request.request.params.has('open')).toBe(false);
+      request.flush(pageOf([LA_CASONA, EL_FOGON]));
+      await fixture.whenStable();
+
+      expect(chip('Solo abiertos').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('follows the address when it changes from outside the page', async () => {
+      await respond(pageOf([LA_CASONA, EL_FOGON]));
+
+      await TestBed.inject(Router).navigateByUrl('/?tipo=PIZZA');
+      await fixture.whenStable();
+      filtered({ category: 'PIZZA' }).flush(pageOf([LA_CASONA]));
+      await fixture.whenStable();
+
+      expect(chip('Pizzas').getAttribute('aria-pressed')).toBe('true');
+      expect(names()).toEqual(['La Casona']);
+    });
+
+    it('explains when nothing matches and clears the filters back to every restaurant', async () => {
+      await respond(pageOf([LA_CASONA, EL_FOGON]));
+      chip('Sushi').click();
+      await fixture.whenStable();
+      filtered({ category: 'SUSHI' }).flush(pageOf([]));
+      await fixture.whenStable();
+
+      expect(text()).toContain('No encontramos restaurantes');
+      expect(text()).not.toContain('Todavía no hay restaurantes');
+
+      button('Quitar filtros').click();
+      await fixture.whenStable();
+      const request = expectPage(0);
+      expect(request.request.params.has('category')).toBe(false);
+      request.flush(pageOf([LA_CASONA, EL_FOGON]));
+      await fixture.whenStable();
+
+      expect(names()).toEqual(['La Casona', 'El Fogón']);
+      expect(document.activeElement).toBe(searchBox());
     });
   });
 

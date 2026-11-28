@@ -29,6 +29,15 @@
   @for (shown of notice.shown(); track shown.id) {
     <app-sticky-notice class="mt-4" [tone]="shown.tone" (dismissed)="notice.clear()">
       {{ shown.message }}
+      @if (partialReorder()) {
+        <a
+          class="mt-1 inline-flex min-h-11 items-center rounded font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning"
+          data-cart-link
+          [routerLink]="cartPath"
+        >
+          Ver carrito
+        </a>
+      }
     </app-sticky-notice>
   }
   <app-live-status

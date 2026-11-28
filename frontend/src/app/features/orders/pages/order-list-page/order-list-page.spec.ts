@@ -353,6 +353,25 @@ describe('OrderListPage', () => {
       expect(cart.restaurant()?.name).toBe('La Casona');
     });
 
+    it('adds what it can, says what is missing and offers the way to the cart', async () => {
+      const partial = {
+        ...OLDER,
+        items: [
+          ...OLDER.items,
+          { productId: 11, productName: 'Fricasé', unitPrice: 48, quantity: 1, subtotal: 48 },
+        ],
+      };
+      await respond(pageOf([partial]));
+
+      button('Pedir de nuevo').click();
+      await fixture.whenStable();
+      await answer();
+
+      expect(notice()).toContain('Agregamos lo demás a tu carrito. Fricasé ya no está disponible.');
+      expect(page().querySelector('app-sticky-notice a')?.getAttribute('href')).toBe('/carrito');
+      expect(TestBed.inject(CartStore).count()).toBe(2);
+    });
+
     it('keeps the cart and says why when the restaurant is closed', async () => {
       await respond(pageOf([OLDER]));
 
@@ -360,7 +379,7 @@ describe('OrderListPage', () => {
       await fixture.whenStable();
       await answer({ ...LA_CASONA, open: false });
 
-      expect(notice()).toContain('La Casona está cerrado ahora. Prueba más tarde.');
+      expect(notice()).toContain('La Casona no recibe pedidos ahora. Prueba más tarde.');
       expect(TestBed.inject(CartStore).count()).toBe(0);
     });
 
@@ -371,7 +390,7 @@ describe('OrderListPage', () => {
       await fixture.whenStable();
       await answer(LA_CASONA, menuWith(false));
 
-      expect(notice()).toContain('Ninguno de esos productos está disponible ahora.');
+      expect(notice()).toContain('Ninguno de los productos del pedido #42 está disponible ahora.');
       expect(TestBed.inject(CartStore).count()).toBe(0);
     });
 

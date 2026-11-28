@@ -179,6 +179,10 @@ Hoy el proyecto corre en la máquina del desarrollador. Falta:
 
 ## 6. Búsqueda y filtros
 
+**Avance (2026-11-28).** La lista pública ya busca por nombre, filtra por tipo de comida y "Solo
+abiertos", con los filtros en la URL (`?q=&tipo=&abiertos=1`), y el panel del admin busca y filtra
+cuentas, restaurantes y pedidos. Falta buscar en los productos y que la búsqueda ignore las tildes.
+
 **Hoy.** La lista pública muestra los restaurantes de 12 en 12, abiertos primero, sin buscar ni
 filtrar. La categoría de cocina ya existe pero no se usa para filtrar.
 

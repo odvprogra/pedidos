@@ -40,8 +40,8 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                                              | Dónde está                                                                                                                                                                                                             |
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PublicRestaurantControllerTest#listsTheFirstPageOfRestaurantsWithoutSession`     | [backend/…/restaurant/infrastructure/web/PublicRestaurantControllerTest.java:47](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/PublicRestaurantControllerTest.java#L47)                       |
-| `RestaurantPersistenceAdapterTest#listsTheVisibleRestaurantsWithTheOpenOnesFirst` | [backend/…/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java:184](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java#L184) |
+| `PublicRestaurantControllerTest#listsTheFirstPageOfRestaurantsWithoutSession`     | [backend/…/restaurant/infrastructure/web/PublicRestaurantControllerTest.java:48](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/PublicRestaurantControllerTest.java#L48)                       |
+| `RestaurantPersistenceAdapterTest#listsTheVisibleRestaurantsWithTheOpenOnesFirst` | [backend/…/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java:187](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java#L187) |
 | `restaurant-list-page.spec.ts`                                                    | [frontend/…/features/restaurants/pages/restaurant-list-page/restaurant-list-page.spec.ts](../frontend/src/app/features/restaurants/pages/restaurant-list-page/restaurant-list-page.spec.ts)                            |
 | `01-place-order.spec.ts "the restaurants show their category, logo and status"`   | [e2e/tests/01-place-order.spec.ts:45](../e2e/tests/01-place-order.spec.ts#L45)                                                                                                                                         |
 
@@ -50,7 +50,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | Test                                                                     | Dónde está                                                                                                                                                                                         |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CatalogFlowTest#aVisitorWithoutSessionBrowsesARestaurantAndItsMenu`     | [backend/…/catalog/CatalogFlowTest.java:115](../backend/src/test/java/com/nur/pedidos/catalog/CatalogFlowTest.java#L115)                                                                           |
-| `PublicRestaurantControllerTest#returnsAVisibleRestaurantWithoutSession` | [backend/…/restaurant/infrastructure/web/PublicRestaurantControllerTest.java:138](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/PublicRestaurantControllerTest.java#L138) |
+| `PublicRestaurantControllerTest#returnsAVisibleRestaurantWithoutSession` | [backend/…/restaurant/infrastructure/web/PublicRestaurantControllerTest.java:175](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/PublicRestaurantControllerTest.java#L175) |
 | `restaurant-profile.spec.ts`                                             | [frontend/…/features/restaurants/components/restaurant-profile/restaurant-profile.spec.ts](../frontend/src/app/features/restaurants/components/restaurant-profile/restaurant-profile.spec.ts)      |
 
 ### 6. Menú de productos
@@ -172,7 +172,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | Test                                                                            | Dónde está                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ListCustomerOrdersUseCaseTest`                                                 | [backend/…/order/application/ListCustomerOrdersUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/ListCustomerOrdersUseCaseTest.java)                                    |
-| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:169](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L169) |
+| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:182](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L182) |
 | `order-list-page.spec.ts`                                                       | [frontend/…/features/orders/pages/order-list-page/order-list-page.spec.ts](../frontend/src/app/features/orders/pages/order-list-page/order-list-page.spec.ts)                                      |
 | `03-order-history.spec.ts`                                                      | [e2e/tests/03-order-history.spec.ts](../e2e/tests/03-order-history.spec.ts)                                                                                                                        |
 
@@ -295,9 +295,9 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                                        | Dónde está                                                                                                                                                                                     |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AccountControllerTest#listsTheFirstPageOfAccountsAsAdmin`                  | [backend/…/identity/infrastructure/web/AccountControllerTest.java:52](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/web/AccountControllerTest.java#L52)                     |
-| `AdminRestaurantControllerTest#listsTheFirstPageOfEveryRestaurantAsAdmin`   | [backend/…/restaurant/infrastructure/web/AdminRestaurantControllerTest.java:51](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/AdminRestaurantControllerTest.java#L51) |
-| `AdminOrderControllerTest#listsTheFirstPageOfEveryOrderAsAdmin`             | [backend/…/order/infrastructure/web/AdminOrderControllerTest.java:42](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/AdminOrderControllerTest.java#L42)                     |
+| `AccountControllerTest#listsTheFirstPageOfAccountsAsAdmin`                  | [backend/…/identity/infrastructure/web/AccountControllerTest.java:53](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/web/AccountControllerTest.java#L53)                     |
+| `AdminRestaurantControllerTest#listsTheFirstPageOfEveryRestaurantAsAdmin`   | [backend/…/restaurant/infrastructure/web/AdminRestaurantControllerTest.java:53](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/AdminRestaurantControllerTest.java#L53) |
+| `AdminOrderControllerTest#listsTheFirstPageOfEveryOrderAsAdmin`             | [backend/…/order/infrastructure/web/AdminOrderControllerTest.java:43](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/AdminOrderControllerTest.java#L43)                     |
 | `05-access-control.spec.ts "the admin sees the orders of every restaurant"` | [e2e/tests/05-access-control.spec.ts:55](../e2e/tests/05-access-control.spec.ts#L55)                                                                                                           |
 
 #### El admin habilita y deshabilita restaurantes
@@ -556,7 +556,7 @@ puertos se reemplazan por fakes en memoria
 | Test                                                           | Dónde está                                                                                                                                                                                                 |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AuthFlowTest#storesTheRegisteredAccountWithItsPasswordHashed` | [backend/…/identity/AuthFlowTest.java:102](../backend/src/test/java/com/nur/pedidos/identity/AuthFlowTest.java#L102)                                                                                       |
-| `AccountPersistenceAdapterTest#savesAndLoadsAnAccount`         | [backend/…/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java:33](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java#L33) |
+| `AccountPersistenceAdapterTest#savesAndLoadsAnAccount`         | [backend/…/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java:34](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java#L34) |
 
 ### Autenticar un usuario
 
@@ -583,7 +583,7 @@ puertos se reemplazan por fakes en memoria
 
 | Test                                                                            | Dónde está                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:169](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L169) |
+| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:182](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L182) |
 | `OrderFlowTest#aCustomerFollowsTheirPendingOrderAndCancelsIt`                   | [backend/…/order/OrderFlowTest.java:102](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L102)                                                                                   |
 
 ### Actualizar el estado de un pedido

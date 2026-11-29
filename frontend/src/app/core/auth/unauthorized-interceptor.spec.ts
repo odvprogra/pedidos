@@ -16,7 +16,13 @@ import { unauthorizedInterceptor } from './unauthorized-interceptor';
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class BlankPage {}
 
-const ANA: Account = { id: 7, name: 'Ana Rojas', email: 'ana@correo.com', role: 'CUSTOMER' };
+const ANA: Account = {
+  id: 7,
+  name: 'Ana Rojas',
+  email: 'ana@correo.com',
+  role: 'CUSTOMER',
+  phone: null,
+};
 
 describe('unauthorizedInterceptor', () => {
   let session: SessionStore;

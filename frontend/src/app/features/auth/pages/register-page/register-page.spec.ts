@@ -11,7 +11,13 @@ import { RegisterPage } from './register-page';
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class BlankPage {}
 
-const LUIS: Account = { id: 3, name: 'Luis Pérez', email: 'luis@correo.com', role: 'OWNER' };
+const LUIS: Account = {
+  id: 3,
+  name: 'Luis Pérez',
+  email: 'luis@correo.com',
+  role: 'OWNER',
+  phone: null,
+};
 const REGISTER_URL = '/api/v1/auth/register';
 
 describe('RegisterPage', () => {

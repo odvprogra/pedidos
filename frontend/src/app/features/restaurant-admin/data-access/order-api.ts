@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Page } from '@core/http/page';
 import { environment } from '@env/environment';
 import { OrderStatus } from '@shared/utils/order-status';
+import { RejectionReason } from '@shared/utils/rejection-reason';
 import { Observable } from 'rxjs';
 import { Order, OrderAction } from '../models/order';
 
@@ -17,7 +18,7 @@ export class OrderApi {
     return this.http.get<Page<Order>>(this.baseUrl, { params: { status: statuses, page, size } });
   }
 
-  apply(action: OrderAction, id: number): Observable<Order> {
-    return this.http.post<Order>(`${this.baseUrl}/${id}/${action}`, null);
+  apply(action: OrderAction, id: number, reason: RejectionReason | null = null): Observable<Order> {
+    return this.http.post<Order>(`${this.baseUrl}/${id}/${action}`, reason ? { reason } : null);
   }
 }

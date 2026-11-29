@@ -43,6 +43,53 @@
   </header>
   <p class="sr-only" data-status>{{ statusLabel() }}</p>
 
+  <div
+    class="flex flex-wrap items-center justify-between gap-x-2 px-3 pt-1.5 @md:px-4"
+    data-customer
+  >
+    <p class="flex min-w-0 items-center gap-1.5 text-sm font-bold">
+      <svg
+        aria-hidden="true"
+        class="size-4 shrink-0 text-muted"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </svg>
+      <span class="sr-only">Cliente: </span>
+      <span class="line-clamp-2 wrap-anywhere" data-customer-name>{{ order().customerName }}</span>
+    </p>
+    @if (phone(); as phone) {
+      <a
+        class="-my-1.5 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-bold whitespace-nowrap text-brand hover:bg-brand-soft hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        data-phone
+        [href]="'tel:' + phone.number"
+      >
+        <svg
+          aria-hidden="true"
+          class="size-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.25"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"
+          />
+        </svg>
+        <span aria-hidden="true">{{ phone.label }}</span>
+        <span class="sr-only">Llamar a {{ order().customerName }} al {{ phone.label }}</span>
+      </a>
+    }
+  </div>
+
   <ul role="list" class="grid gap-1 px-3 pt-2 @md:px-4">
     @for (item of order().items; track item.productId) {
       <li class="text-sm leading-snug wrap-anywhere" data-item>
@@ -51,6 +98,29 @@
       </li>
     }
   </ul>
+
+  @if (order().note; as note) {
+    <p
+      class="mx-3 mt-2 flex items-start gap-1.5 rounded-lg bg-warning-soft px-2.5 py-2 text-sm leading-snug text-ink @md:mx-4"
+      data-note
+    >
+      <svg
+        aria-hidden="true"
+        class="mt-0.5 size-4 shrink-0 text-warning"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z" />
+      </svg>
+      <span class="min-w-0 wrap-anywhere"
+        ><span class="font-extrabold">Nota:</span> {{ note }}</span
+      >
+    </p>
+  }
 
   <p class="px-3 pt-2 text-sm text-muted @md:px-4" data-summary>
     {{ units() }} ·
@@ -113,12 +183,43 @@
       class="block border-t border-line p-3 @md:p-4"
       cancelLabel="Mantener pedido"
       confirmLabel="Sí, rechazar"
-      consequence="El cliente lo verá como rechazado. Esto no se puede deshacer."
+      [consequence]="rejectConsequence()"
       [panelId]="confirmId()"
       [question]="rejectQuestion()"
       [disabled]="unavailable()"
       (confirmed)="confirmReject()"
       (cancelled)="keep()"
-    />
+    >
+      <fieldset
+        class="mt-3 grid gap-2"
+        [attr.aria-describedby]="reasonMissing() ? reasonErrorId() : null"
+      >
+        <legend class="mb-1 text-sm font-bold">Motivo</legend>
+        @for (option of reasons; track option.value; let first = $first) {
+          <label
+            class="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-sm leading-snug font-semibold has-checked:border-brand has-checked:font-bold has-checked:text-brand-strong has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+          >
+            <input
+              type="radio"
+              class="size-5 shrink-0 accent-brand focus-visible:outline-none"
+              [name]="confirmId() + '-reason'"
+              [value]="option.value"
+              [checked]="reason() === option.value"
+              [attr.data-confirm-focus]="first ? '' : null"
+              [attr.data-reason]="option.value"
+              (change)="choose(option.value)"
+            />
+            {{ option.label }}
+          </label>
+        }
+      </fieldset>
+      @for (attempt of [missingAttempts()]; track attempt) {
+        @if (attempt > 0) {
+          <p class="mt-2 text-sm font-semibold text-danger" role="alert" [id]="reasonErrorId()">
+            Elige un motivo.
+          </p>
+        }
+      }
+    </app-confirm-panel>
   }
 </article>

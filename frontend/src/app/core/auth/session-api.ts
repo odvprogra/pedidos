@@ -14,6 +14,10 @@ export class SessionApi {
     return this.http.get<Account>(`${AUTH_URL}/me`);
   }
 
+  changePhone(phone: string): Observable<Account> {
+    return this.http.put<Account>(`${AUTH_URL}/me/phone`, { phone });
+  }
+
   logOut(): Observable<void> {
     return this.http.post<void>(`${AUTH_URL}/logout`, null);
   }

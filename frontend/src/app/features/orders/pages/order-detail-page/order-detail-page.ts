@@ -23,11 +23,13 @@ import { BackLink } from '@shared/ui/back-link/back-link';
 import { Button } from '@shared/ui/button/button';
 import { SecondaryButton } from '@shared/ui/button/secondary-button';
 import { ConfirmPanel } from '@shared/ui/confirm-panel/confirm-panel';
+import { DirectionsLink } from '@shared/ui/directions-link/directions-link';
 import { Announce } from '@shared/ui/live-region/announce';
 import { Announcer } from '@shared/ui/live-region/announcer';
 import { LiveStatus } from '@shared/ui/live-status/live-status';
 import { LoadError } from '@shared/ui/load-error/load-error';
 import { NotFound } from '@shared/ui/not-found/not-found';
+import { OrderNote } from '@shared/ui/order-note/order-note';
 import { OrderStatusBadge } from '@shared/ui/order-status-badge/order-status-badge';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { Spinner } from '@shared/ui/spinner/spinner';
@@ -46,6 +48,7 @@ import {
   isInProgress,
   liveChangeMessage,
   progressOf,
+  rejectionReasonOf,
   statusHint,
 } from '../../models/order';
 import { describeOrderError, isInvalidTransition, isOrderMissing } from '../../models/order-error';
@@ -75,9 +78,11 @@ function changedWhileCancelling(order: Order): string {
     BackLink,
     Button,
     ConfirmPanel,
+    DirectionsLink,
     LiveStatus,
     LoadError,
     NotFound,
+    OrderNote,
     OrderProgress,
     OrderStatusBadge,
     SecondaryButton,
@@ -138,6 +143,7 @@ export class OrderDetailPage {
       tracked: progressOf(order.status) !== null,
       ready: order.status === 'READY',
       rejected: order.status === 'REJECTED',
+      reason: rejectionReasonOf(order),
       question: `¿Cancelar el pedido #${order.id}?`,
       consequence: `${order.restaurantName} ya no lo va a preparar. Esto no se puede deshacer.`,
     };

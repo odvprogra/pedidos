@@ -8,14 +8,9 @@
 >
   <p class="font-bold wrap-anywhere" [id]="panelId() + '-question'">{{ question() }}</p>
   <p class="mt-1 text-sm text-ink/80" [id]="panelId() + '-consequence'">{{ consequence() }}</p>
+  <ng-content />
   <div class="mt-4 flex flex-col gap-2 @sm:flex-row @sm:justify-end">
-    <button
-      #cancelButton
-      appSecondaryButton
-      type="button"
-      (click)="cancelled.emit()"
-      (keydown.escape)="cancelled.emit()"
-    >
+    <button #cancelButton appSecondaryButton type="button" (click)="cancelled.emit()">
       {{ cancelLabel() }}
     </button>
     @if (confirmLabel(); as label) {
@@ -26,7 +21,6 @@
         [attr.aria-disabled]="disabled()"
         [attr.aria-describedby]="panelId() + '-consequence'"
         (click)="confirm()"
-        (keydown.escape)="cancelled.emit()"
       >
         {{ label }}
       </button>

@@ -1,5 +1,6 @@
 import { describeUnits } from '@shared/utils/describe-units';
 import { ORDER_STATUS_LABELS, OrderStatus } from '@shared/utils/order-status';
+import { REJECTION_REASON_LABELS, RejectionReason } from '@shared/utils/rejection-reason';
 
 export interface OrderItem {
   productId: number;
@@ -13,7 +14,12 @@ export interface Order {
   id: number;
   restaurantId: number;
   restaurantName: string;
+  restaurantAddress: string;
+  customerName: string;
+  customerPhone: string | null;
+  note: string | null;
   status: OrderStatus;
+  rejectionReason: RejectionReason | null;
   total: number;
   placedAt: string;
   updatedAt: string;
@@ -54,6 +60,10 @@ export function statusHint(order: Order): string {
   }
 }
 
+export function rejectionReasonOf(order: Order): string | null {
+  return order.rejectionReason ? `${REJECTION_REASON_LABELS[order.rejectionReason]}.` : null;
+}
+
 export function countOrders(total: number): string {
   return total === 1 ? '1 pedido' : `${total} pedidos`;
 }
@@ -72,7 +82,9 @@ export function liveChangeMessage(order: Order): string {
     case 'PICKED_UP':
       return `Pedido #${order.id} completado. ¡Buen provecho!`;
     case 'REJECTED':
-      return `${restaurant} no pudo tomar tu pedido #${order.id}.`;
+      return [`${restaurant} no pudo tomar tu pedido #${order.id}.`, rejectionReasonOf(order)]
+        .filter(Boolean)
+        .join(' ');
     case 'CANCELLED':
       return `Cancelaste el pedido #${order.id}.`;
   }

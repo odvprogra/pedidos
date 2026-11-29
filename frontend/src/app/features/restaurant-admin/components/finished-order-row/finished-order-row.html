@@ -3,9 +3,12 @@
   [attr.aria-labelledby]="headingId()"
 >
   <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:contents">
-    <h3 class="font-extrabold whitespace-nowrap md:order-1" [id]="headingId()">
-      Pedido #{{ order().id }}
-    </h3>
+    <div class="min-w-0 flex-1 md:order-1">
+      <h3 class="font-extrabold whitespace-nowrap" [id]="headingId()">Pedido #{{ order().id }}</h3>
+      <p class="line-clamp-2 text-sm wrap-anywhere text-muted" data-customer>
+        <span class="sr-only">Cliente: </span>{{ order().customerName }}
+      </p>
+    </div>
     <span class="md:order-5">
       <app-order-status-badge size="sm" data-status [status]="order().status" />
     </span>

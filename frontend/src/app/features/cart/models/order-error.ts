@@ -2,6 +2,7 @@ import { ProblemDetails } from '@core/http/problem-details';
 
 const RESTAURANT_UNAVAILABLE = 'order.restaurant_unavailable';
 const PRODUCT_UNAVAILABLE = 'order.product_unavailable';
+const PHONE_REQUIRED = 'order.phone_required';
 
 const MESSAGES = new Map<string, string>([
   ['order.empty', 'Tu carrito está vacío. Agrega productos antes de confirmar.'],
@@ -14,6 +15,7 @@ const MESSAGES = new Map<string, string>([
     PRODUCT_UNAVAILABLE,
     'Un producto de tu carrito se agotó o ya no está en el menú. Revisa el menú y vuelve a intentar.',
   ],
+  [PHONE_REQUIRED, 'Agrega tu teléfono para confirmar el pedido.'],
   ['access_denied', 'Solo las cuentas de cliente pueden hacer pedidos.'],
   ['csrf_invalid', 'No pudimos validar tu solicitud. Intenta de nuevo.'],
   [
@@ -24,6 +26,10 @@ const MESSAGES = new Map<string, string>([
 
 export function isProductUnavailable(problem: ProblemDetails): boolean {
   return problem.code === PRODUCT_UNAVAILABLE;
+}
+
+export function isPhoneRequired(problem: ProblemDetails): boolean {
+  return problem.code === PHONE_REQUIRED;
 }
 
 export function describeOrderError(problem: ProblemDetails, restaurantName: string): string {

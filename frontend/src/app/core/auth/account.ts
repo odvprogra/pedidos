@@ -5,6 +5,7 @@ export interface Account {
   name: string;
   email: string;
   role: Role;
+  phone: string | null;
 }
 
 export function canShop(account: Account | null): boolean {

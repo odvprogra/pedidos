@@ -10,7 +10,13 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ROLE_LABELS, Role, canShop } from '@core/auth/account';
-import { ADMIN_PATH, LOG_IN_PATH, MY_RESTAURANT_PATH, REGISTER_PATH } from '@core/auth/auth-paths';
+import {
+  ACCOUNT_PATH,
+  ADMIN_PATH,
+  LOG_IN_PATH,
+  MY_RESTAURANT_PATH,
+  REGISTER_PATH,
+} from '@core/auth/auth-paths';
 import { SessionStore } from '@core/auth/session-store';
 import { CART_PATH } from '@core/cart/cart-paths';
 import { CartStore } from '@core/cart/cart-store';
@@ -54,6 +60,7 @@ export class Header {
     { initialValue: this.router.url },
   );
 
+  protected readonly accountPath = ACCOUNT_PATH;
   protected readonly logInPath = LOG_IN_PATH;
   protected readonly registerPath = REGISTER_PATH;
   protected readonly cartPath = CART_PATH;

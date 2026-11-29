@@ -97,6 +97,12 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
   foco vuelve al botón. Si la acción no se puede hacer, como borrar una categoría con productos, el
   mismo panel lo explica en tono de aviso y solo ofrece "Entendido". El botón "Cancelar" del panel
   puede decir lo que se mantiene ("Mantener pedido") cuando la acción misma se llama cancelar.
+- Si la pregunta pide elegir algo, como el motivo al rechazar un pedido, las opciones van dentro del
+  panel (su contenido proyectado) como radios en filas de 44 px, sin ninguna marcada: un motivo
+  elegido por inercia le llegaría equivocado al cliente. El foco va a la primera opción, que lleva
+  `data-confirm-focus`, y no a "Cancelar". El botón de confirmar sigue activo; si se toca sin
+  elegir, dice "Elige un motivo." con `role="alert"` y el foco vuelve a la primera opción. Escape
+  cierra el panel desde cualquier parte, también desde las opciones.
 - En una página hay una sola pregunta abierta a la vez: abrir otra cierra la anterior. El
   componente de la fila expone `confirming` como `model()` y la pregunta abierta vive en un
   `ConfirmationSlot` (`@shared/ui`) de la página o de su `ModerationList`:
@@ -289,8 +295,14 @@ Lo decidido en [ADR-0008](../adr/0008-autenticacion-con-sesion-y-roles.md):
   lleva siempre a la portada pública `/`.
 - Los nombres de los roles en la interfaz salen de `ROLE_LABELS` (`@core/auth/account`).
 - No se guardan credenciales ni datos de sesión en `localStorage` ni en `sessionStorage`. Lo único
-  que va a `localStorage` es el carrito de `core/cart` (restaurante, productos y cantidades), que se
-  vacía al cerrar sesión ([modelo-de-datos.md](../modelo-de-datos.md#el-carrito)).
+  que va a `localStorage` es el carrito de `core/cart` (restaurante, productos, cantidades y la nota
+  para el local), que se vacía al cerrar sesión
+  ([modelo-de-datos.md](../modelo-de-datos.md#el-carrito)).
+- El teléfono del cliente sale de la cuenta de `SessionStore` y se guarda con
+  `SessionStore.changePhone`, que actualiza la sesión con la respuesta. Lo validan `phoneValidator`
+  y se muestra con `formatPhone` (`@core/auth/phone`): `71234567` se lee "7123 4567". Lo piden
+  "Tu cuenta" y el carrito; en el carrito se guarda al confirmar, antes de mandar el pedido, así que
+  confirmar es un solo toque.
 - No se desactiva la protección XSRF del `HttpClient` (`withNoXsrfProtection`).
 - Las pantallas de ingreso (`/ingresar`) y registro (`/registro`) son de la feature `auth`.
 

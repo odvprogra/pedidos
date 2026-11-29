@@ -50,7 +50,12 @@ function order(id: number, status: OrderStatus, placedAt = '2026-11-08T15:00:00Z
     id,
     restaurantId: 4,
     restaurantName: 'La Casona',
+    restaurantAddress: 'Calle Sucre 245',
+    customerName: 'Ana Rojas',
+    customerPhone: '71234567',
+    note: null,
     status,
+    rejectionReason: null,
     total: 90,
     placedAt,
     updatedAt: placedAt,
@@ -282,6 +287,31 @@ describe('OrdersPage', () => {
       expect(card(43).querySelector('[data-status]')?.textContent?.trim()).toBe('Pendiente');
     });
 
+    it('shows who to hand the order to, how to call them and the note for the kitchen', async () => {
+      await respond(
+        pageOf([
+          { ...order(43, 'PLACED'), customerPhone: '+59171234567', note: 'Sin cebolla' },
+          { ...order(44, 'PLACED'), customerName: 'Luis Paz', customerPhone: null },
+        ]),
+      );
+
+      expect(squeeze(card(43).querySelector('[data-customer-name]')?.textContent)).toBe(
+        'Ana Rojas',
+      );
+      const call = card(43).querySelector<HTMLAnchorElement>('a[data-phone]');
+      expect(call?.getAttribute('href')).toBe('tel:+59171234567');
+      expect(squeeze(call?.querySelector('[aria-hidden="true"]:not(svg)')?.textContent)).toBe(
+        '+591 7123 4567',
+      );
+      expect(squeeze(call?.querySelector('.sr-only')?.textContent)).toBe(
+        'Llamar a Ana Rojas al +591 7123 4567',
+      );
+      expect(squeeze(card(43).querySelector('[data-note]')?.textContent)).toBe('Nota: Sin cebolla');
+      expect(squeeze(card(44).querySelector('[data-customer-name]')?.textContent)).toBe('Luis Paz');
+      expect(card(44).querySelector('[data-phone]')).toBeNull();
+      expect(card(44).querySelector('[data-note]')).toBeNull();
+    });
+
     it('shows the finished orders in rows with what they had, and a summary of today', async () => {
       await showFinished(
         pageOf([
@@ -295,6 +325,9 @@ describe('OrdersPage', () => {
       expect(titles()).toEqual(['Pedido #45', 'Pedido #44', 'Pedido #43', 'Pedido #42']);
       expect(card(45).querySelector('[data-items]')?.textContent?.trim()).toBe('2 × Silpancho');
       expect(card(44).querySelector('[data-status]')?.textContent?.trim()).toBe('Rechazado');
+      expect(squeeze(card(45).querySelector('[data-customer]')?.textContent)).toBe(
+        'Cliente: Ana Rojas',
+      );
       expect(card(45).querySelectorAll('button')).toHaveLength(0);
       const tiles = Array.from(
         page().querySelectorAll('[data-today] dl > div'),
@@ -475,19 +508,44 @@ describe('OrdersPage', () => {
       expect(document.activeElement).toBe(button('Empezar a preparar', card(43)));
     });
 
-    it('rejects an order after the owner confirms it', async () => {
+    it('rejects an order with the reason the owner chose', async () => {
       await respond(pageOf([order(43, 'PLACED')]));
 
       button('Rechazar', card(43)).click();
       await stable();
+      const tooBusy = card(43).querySelector<HTMLInputElement>('[data-reason="TOO_BUSY"]');
+      expect(document.activeElement).toBe(card(43).querySelector('[data-reason="OUT_OF_STOCK"]'));
+      expect(card(43).querySelector('app-confirm-panel')?.textContent).toContain(
+        'Ana Rojas verá el motivo en su pedido.',
+      );
+      tooBusy?.click();
+      await stable();
       button('Sí, rechazar', card(43)).click();
       await stable();
-      httpTesting.expectOne(`${ORDERS_URL}/43/reject`).flush(order(43, 'REJECTED'));
+      const request = httpTesting.expectOne(`${ORDERS_URL}/43/reject`);
+      expect(request.request.body).toEqual({ reason: 'TOO_BUSY' });
+      request.flush({ ...order(43, 'REJECTED'), rejectionReason: 'TOO_BUSY' });
       await stable();
 
       expect(titles()).toEqual([]);
       expect(notice()?.textContent).toContain('Rechazaste el pedido #43.');
       expect(document.activeElement).toBe(page().querySelector('#column-PLACED'));
+    });
+
+    it('asks for a reason before rejecting and chooses none on its own', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+
+      button('Rechazar', card(43)).click();
+      await stable();
+      expect(card(43).querySelectorAll('input[type="radio"]:checked')).toHaveLength(0);
+      button('Sí, rechazar', card(43)).click();
+      await stable();
+
+      expect(card(43).querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+        'Elige un motivo.',
+      );
+      expect(document.activeElement).toBe(card(43).querySelector('[data-reason="OUT_OF_STOCK"]'));
+      httpTesting.expectNone(`${ORDERS_URL}/43/reject`);
     });
 
     it('takes the focus to the next order of the column when one leaves the board', async () => {
@@ -544,7 +602,7 @@ describe('OrdersPage', () => {
       expect(page().querySelectorAll('app-confirm-panel')).toHaveLength(1);
       expect(card(44).querySelector('app-confirm-panel')).toBeTruthy();
       expect(button('Rechazar', card(43)).getAttribute('aria-expanded')).toBe('false');
-      expect(document.activeElement).toBe(button('Mantener pedido', card(44)));
+      expect(document.activeElement).toBe(card(44).querySelector('[data-reason="OUT_OF_STOCK"]'));
     });
 
     it('closes the question when the list loads again', async () => {

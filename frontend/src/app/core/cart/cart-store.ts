@@ -8,6 +8,7 @@ import {
   estimatedSubtotal,
   parseCart,
   startCart,
+  withNote,
   withQuantity,
   withoutProduct,
 } from './cart';
@@ -24,6 +25,7 @@ export class CartStore {
   readonly items = computed(() => this.cart()?.items ?? []);
   readonly count = computed(() => countUnits(this.cart()));
   readonly subtotal = computed(() => estimatedSubtotal(this.cart()));
+  readonly note = computed(() => this.cart()?.note ?? '');
 
   quantityOf(productId: number): number {
     return this.items().find((item) => item.productId === productId)?.quantity ?? 0;
@@ -46,6 +48,13 @@ export class CartStore {
     const cart = this.cart();
     if (cart) {
       this.save(withQuantity(cart, productId, quantity));
+    }
+  }
+
+  setNote(note: string): void {
+    const cart = this.cart();
+    if (cart) {
+      this.save(withNote(cart, note));
     }
   }
 

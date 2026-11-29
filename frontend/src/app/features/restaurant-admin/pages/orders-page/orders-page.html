@@ -233,6 +233,7 @@
                       [confirming]="confirmation.isOpen(order.id)"
                       (confirmingChange)="confirmation.set(order.id, $event)"
                       (acted)="run(order, $event)"
+                      (rejected)="run(order, 'reject', $event)"
                     />
                   </li>
                 }
@@ -276,7 +277,7 @@
           aria-hidden="true"
           class="hidden gap-4 border-b border-line bg-canvas px-4 py-2.5 text-xs font-extrabold tracking-wide text-muted uppercase md:grid md:grid-cols-finished-orders"
         >
-          <span>Pedido</span>
+          <span>Pedido · Cliente</span>
           <span>Fecha</span>
           <span>Productos</span>
           <span class="text-right">Total</span>

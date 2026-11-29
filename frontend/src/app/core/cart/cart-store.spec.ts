@@ -66,7 +66,17 @@ describe('CartStore', () => {
         { productId: 10, name: 'Silpancho', price: 45, quantity: 2 },
         { productId: 12, name: 'Limonada', price: 10.5, quantity: 1 },
       ],
+      note: '',
     });
+  });
+
+  it('stores the note for the restaurant with the cart', () => {
+    store().add(LA_CASONA, SILPANCHO);
+
+    store().setNote('Sin cebolla');
+
+    expect(store().note()).toBe('Sin cebolla');
+    expect(stored()).toEqual(expect.objectContaining({ note: 'Sin cebolla' }));
   });
 
   it('does not mix products of another restaurant', () => {

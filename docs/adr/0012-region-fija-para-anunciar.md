@@ -1,6 +1,6 @@
 # 0012. Lo que se anuncia sin mover el foco va a una región fija
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-10
 
 ## Contexto

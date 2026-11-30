@@ -1,6 +1,6 @@
 # 0014. Las imágenes de restaurantes y productos son direcciones web
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-10
 
 ## Contexto

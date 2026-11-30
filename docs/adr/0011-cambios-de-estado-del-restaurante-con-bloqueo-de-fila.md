@@ -1,6 +1,6 @@
 # 0011. Los cambios de estado de un restaurante bloquean su fila
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-10
 
 ## Contexto
@@ -26,8 +26,12 @@ transacción espera a que termine la primera y lee el estado nuevo: si el admin 
 responde `409` con `restaurant.suspended`; si el dueño abrió, suspender lo cierra igual. Las
 lecturas (`/mine`, el listado y el detalle públicos, la lista del admin) no bloquean.
 
-Se prueba con dos transacciones reales en `RestaurantLockingTest`, como `OrderLockingTest`. Sin el
-bloqueo, los dos tests fallan.
+Las cuentas siguen el mismo criterio desde que el cliente edita su teléfono: suspender, reactivar y
+cambiar el teléfono leen con `AccountRepository.findByIdForUpdate(id)`. Si no, guardar el teléfono
+mientras el admin suspende escribía la fila vieja y deshacía la suspensión.
+
+Se prueba con dos transacciones reales en `RestaurantLockingTest`, como `OrderLockingTest`, y las
+cuentas en `AccountLockingTest`. Sin el bloqueo, los tests fallan.
 
 ## Alternativas consideradas
 
@@ -46,7 +50,7 @@ bloqueo, los dos tests fallan.
   cambios llegaran uno después del otro. No cambia el esquema. Pedidos y restaurantes usan el mismo
   criterio, probado contra PostgreSQL real.
 - **Negativas:** el segundo cambio espera al primero, sin tiempo límite, como en ADR-0010.
-  `RestaurantLockingTest` suma cuatro tests que dependen de esperar medio segundo. Confirmar un
-  pedido lee el restaurante sin bloqueo, así que un pedido que llega en el mismo instante que la
-  suspensión puede quedar pendiente; el dueño lo termina como cualquier pedido en curso. Si
-  ADR-0010 se rechaza, esta también hay que revisarla.
+  `RestaurantLockingTest` y `AccountLockingTest` suman ocho tests que dependen de esperar medio
+  segundo. Confirmar un pedido lee el restaurante sin bloqueo, así que un pedido que llega en el
+  mismo instante que la suspensión puede quedar pendiente; el dueño lo termina como cualquier pedido
+  en curso. Si ADR-0010 se rechaza, esta también hay que revisarla.

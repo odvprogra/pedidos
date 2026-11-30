@@ -1,6 +1,6 @@
 # 0010. Los cambios de estado de un pedido bloquean su fila
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-09
 
 ## Contexto

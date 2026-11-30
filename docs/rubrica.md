@@ -19,7 +19,7 @@ comandos y están al final de [mapa-de-tests.md](mapa-de-tests.md#además-de-la-
 | Qué                               | Dónde       | Comando                     | Cantidad  |
 | --------------------------------- | ----------- | --------------------------- | --------- |
 | Unitarios e integración (backend) | `backend/`  | `./mvnw verify`             | 749 tests |
-| Unitarios y páginas (frontend)    | `frontend/` | `npm test -- --watch=false` | 468 specs |
+| Unitarios y páginas (frontend)    | `frontend/` | `npm test -- --watch=false` | 472 specs |
 | E2E en Chrome                     | `e2e/`      | `npm test`                  | 21 tests  |
 
 En Windows con PowerShell, `.\mvnw.cmd` en lugar de `./mvnw`.

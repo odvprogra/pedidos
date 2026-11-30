@@ -93,7 +93,7 @@ Con Docker Desktop encendido. Cada bloque arranca desde cero y no depende de dat
 | Qué                               | Carpeta     | macOS, Linux o Git Bash     | PowerShell                  | Resultado | Tarda |
 | --------------------------------- | ----------- | --------------------------- | --------------------------- | --------- | ----- |
 | Unitarios e integración (backend) | `backend/`  | `./mvnw verify`             | `.\mvnw.cmd verify`         | 749 tests | 3 min |
-| Componentes y páginas (frontend)  | `frontend/` | `npm test -- --watch=false` | `npm test -- --watch=false` | 468 specs | 40 s  |
+| Componentes y páginas (frontend)  | `frontend/` | `npm test -- --watch=false` | `npm test -- --watch=false` | 472 specs | 40 s  |
 | E2E en Chrome                     | `e2e/`      | `npm test`                  | `npm test`                  | 21 tests  | 2 min |
 
 En PowerShell, de corrido desde la raíz:

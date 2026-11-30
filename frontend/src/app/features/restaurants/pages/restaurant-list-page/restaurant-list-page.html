@@ -27,6 +27,74 @@
     }
   </app-page-header>
 
+  <div class="mt-4 grid gap-3 sm:mt-6">
+    <app-search-field
+      fieldId="restaurant-search"
+      label="Buscar por nombre"
+      placeholder="Busca un restaurante"
+      [value]="filters().text"
+      [maxLength]="searchLimit"
+      (searched)="search($event)"
+    />
+    <div
+      class="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      data-filters
+    >
+      <button
+        type="button"
+        class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        [class]="
+          filters().onlyOpen
+            ? 'border-success bg-success text-white'
+            : 'border-line bg-surface text-ink hover:bg-canvas'
+        "
+        [attr.aria-pressed]="filters().onlyOpen"
+        data-only-open
+        (click)="toggleOpen()"
+      >
+        @if (filters().onlyOpen) {
+          <svg
+            aria-hidden="true"
+            class="size-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        } @else {
+          <span aria-hidden="true" class="size-2 rounded-full bg-success"></span>
+        }
+        Solo abiertos
+      </button>
+      <span aria-hidden="true" class="my-2 w-px shrink-0 bg-line"></span>
+      <div role="group" aria-label="Tipo de comida" class="flex gap-2 sm:flex-wrap">
+        <button
+          appChip
+          type="button"
+          [attr.aria-pressed]="filters().category === null"
+          (click)="pick(null)"
+        >
+          Todos los tipos
+        </button>
+        @for (category of categories; track category.value) {
+          <button
+            appChip
+            type="button"
+            [attr.aria-pressed]="filters().category === category.value"
+            [attr.data-category-filter]="category.value"
+            (click)="pick(category.value)"
+          >
+            {{ category.label }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
   @if (problem(); as problem) {
     <app-load-error
       class="mt-6 block"
@@ -36,7 +104,53 @@
       (retry)="retry()"
     />
   } @else if (result(); as result) {
-    @if (result.items.length === 0) {
+    @if (result.items.length === 0 && onlyOpen()) {
+      <app-empty-state
+        class="mt-6 block"
+        heading="Ningún restaurante está abierto ahora"
+        message="Vuelve en un rato o mira todos los restaurantes."
+      >
+        <svg
+          emptyStateIcon
+          aria-hidden="true"
+          class="size-6"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.25"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <button appButton type="button" class="mt-1" (click)="toggleOpen()">Ver todos</button>
+      </app-empty-state>
+    } @else if (result.items.length === 0 && filtering()) {
+      <app-empty-state
+        class="mt-6 block"
+        heading="No encontramos restaurantes"
+        message="Prueba con otro nombre o quita los filtros."
+      >
+        <svg
+          emptyStateIcon
+          aria-hidden="true"
+          class="size-6"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.25"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <button appButton type="button" class="mt-1" (click)="clearFilters()">
+          Quitar filtros
+        </button>
+      </app-empty-state>
+    } @else if (result.items.length === 0) {
       <app-empty-state
         class="mt-6 block"
         heading="Todavía no hay restaurantes"
@@ -59,18 +173,43 @@
         </svg>
       </app-empty-state>
     } @else {
-      <ul
-        role="list"
-        class="mt-6 grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3"
+      <div
+        class="transition-opacity"
+        data-restaurant-list
         [class.opacity-60]="loading()"
         [attr.aria-busy]="loading()"
       >
-        @for (restaurant of result.items; track restaurant.id) {
-          <li>
-            <app-restaurant-tile class="block h-full" [restaurant]="restaurant" />
-          </li>
+        @if (groups().open.length > 0) {
+          <section aria-labelledby="open-restaurants-title">
+            <h2 id="open-restaurants-title" class="sr-only">Abiertos ahora</h2>
+            <ul role="list" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              @for (restaurant of groups().open; track restaurant.id) {
+                <li>
+                  <app-restaurant-tile class="block h-full" [restaurant]="restaurant" />
+                </li>
+              }
+            </ul>
+          </section>
         }
-      </ul>
+        @if (groups().closed.length > 0) {
+          <section aria-labelledby="closed-restaurants-title" data-closed-section>
+            <h2
+              id="closed-restaurants-title"
+              class="mt-8 text-sm font-extrabold tracking-wide text-muted uppercase"
+              data-closed-heading
+            >
+              Cerrados por ahora
+            </h2>
+            <ul role="list" class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              @for (restaurant of groups().closed; track restaurant.id) {
+                <li>
+                  <app-restaurant-tile class="block h-full" [restaurant]="restaurant" />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
 
       @if (result.totalPages > 1) {
         <app-pagination
@@ -86,13 +225,13 @@
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <span class="sr-only" appAnnounce>Cargando restaurantes…</span>
       @for (placeholder of placeholders; track placeholder) {
-        <div class="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-          <div appSkeleton class="h-20"></div>
-          <div class="grid gap-3 px-4 pb-5">
-            <div appSkeleton class="-mt-7 size-14 rounded-xl border-4 border-surface"></div>
+        <div class="flex gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+          <div appSkeleton class="size-16 shrink-0 rounded-xl"></div>
+          <div class="grid flex-1 content-start gap-2.5">
             <div appSkeleton class="h-5 w-40 max-w-full rounded"></div>
+            <div appSkeleton class="h-3.5 w-24 rounded"></div>
             <div appSkeleton class="h-3.5 w-56 max-w-full rounded"></div>
-            <div appSkeleton class="mt-2 h-3.5 w-32 rounded"></div>
+            <div appSkeleton class="mt-1 h-3.5 w-32 rounded"></div>
           </div>
         </div>
       }

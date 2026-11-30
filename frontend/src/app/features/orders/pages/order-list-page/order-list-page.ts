@@ -99,6 +99,8 @@ export class OrderListPage implements OnInit {
   protected readonly reordering = signal<number | null>(null);
   protected readonly cartRestaurant = computed(() => this.cart.restaurant()?.name ?? null);
   protected readonly notice = new NoticeSlot();
+  protected readonly partialReorder = signal(false);
+  protected readonly cartPath = CART_PATH;
   protected readonly confirmation = new ConfirmationSlot();
 
   constructor() {
@@ -127,6 +129,7 @@ export class OrderListPage implements OnInit {
     }
     this.confirmation.close();
     this.notice.clear();
+    this.partialReorder.set(false);
     this.reordering.set(order.id);
     forkJoin({
       restaurant: this.menuApi.restaurant(order.restaurantId),
@@ -137,12 +140,18 @@ export class OrderListPage implements OnInit {
         next: ({ restaurant, menu }) => {
           this.reordering.set(null);
           if (!restaurant.open) {
-            this.notice.show('warning', `${restaurant.name} está cerrado ahora. Prueba más tarde.`);
+            this.notice.show(
+              'warning',
+              `${restaurant.name} no recibe pedidos ahora. Prueba más tarde.`,
+            );
             return;
           }
           const plan = reorderPlan(order, menu);
           if (plan.lines.length === 0) {
-            this.notice.show('warning', 'Ninguno de esos productos está disponible ahora.');
+            this.notice.show(
+              'warning',
+              `Ninguno de los productos del pedido #${order.id} está disponible ahora.`,
+            );
             return;
           }
           this.fillCart(restaurant, plan.lines);
@@ -150,6 +159,7 @@ export class OrderListPage implements OnInit {
             this.router.navigateByUrl(CART_PATH);
             return;
           }
+          this.partialReorder.set(true);
           const missing = listNames(plan.missing);
           const verb =
             plan.missing.length === 1 ? 'ya no está disponible' : 'ya no están disponibles';

@@ -155,14 +155,27 @@ class OrderPersistenceAdapterTest {
         Order friday = adapter.save(placedBy(8L, "2026-11-06T12:00:00Z"));
         flushAndClear();
 
-        PageResult<Order> first = adapter.findPage(0, 2);
-        PageResult<Order> second = adapter.findPage(1, 2);
+        PageResult<Order> first = adapter.findPage(Set.of(), 0, 2);
+        PageResult<Order> second = adapter.findPage(Set.of(), 1, 2);
 
         assertThat(first.items()).extracting(Order::getId).containsExactly(sunday.getId(), friday.getId());
         assertThat(second.items()).extracting(Order::getId).containsExactly(monday.getId());
         assertThat(first)
                 .extracting(PageResult::totalItems, PageResult::totalPages)
                 .containsExactly(3L, 2);
+    }
+
+    @Test
+    void listsTheOrdersOfThePlatformInTheRequestedStatuses() {
+        Order placed = adapter.save(at(4L, OrderStatus.PLACED, "2026-11-08T10:00:00Z"));
+        Order ready = adapter.save(at(5L, OrderStatus.READY, "2026-11-08T11:00:00Z"));
+        adapter.save(at(6L, OrderStatus.PICKED_UP, "2026-11-08T12:00:00Z"));
+        flushAndClear();
+
+        PageResult<Order> page = adapter.findPage(Set.of(OrderStatus.PLACED, OrderStatus.READY), 0, 20);
+
+        assertThat(page.items()).extracting(Order::getId).containsExactly(ready.getId(), placed.getId());
+        assertThat(page.totalItems()).isEqualTo(2);
     }
 
     @Test

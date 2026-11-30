@@ -15,6 +15,7 @@ import com.nur.pedidos.shared.infrastructure.security.SecurityConfig;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -40,7 +41,7 @@ class AdminOrderControllerTest {
 
     @Test
     void listsTheFirstPageOfEveryOrderAsAdmin() {
-        when(listAllOrders.execute(0, 20)).thenReturn(new PageResult<>(List.of(order()), 0, 20, 1));
+        when(listAllOrders.execute(Set.of(), 0, 20)).thenReturn(new PageResult<>(List.of(order()), 0, 20, 1));
 
         var response = mvc.get().uri(LIST).with(sessionOf("ADMIN", 1L));
 
@@ -77,7 +78,7 @@ class AdminOrderControllerTest {
     @ParameterizedTest
     @CsvSource({"0, 1", "2, 20", "1000000, 100"})
     void listsTheRequestedPageAndSize(int page, int size) {
-        when(listAllOrders.execute(page, size)).thenReturn(new PageResult<>(List.of(), page, size, 45));
+        when(listAllOrders.execute(Set.of(), page, size)).thenReturn(new PageResult<>(List.of(), page, size, 45));
 
         var response = mvc.get().uri(LIST + "?page=" + page + "&size=" + size).with(sessionOf("ADMIN", 1L));
 
@@ -86,7 +87,7 @@ class AdminOrderControllerTest {
             assertThat(json).extractingPath("$.size").isEqualTo(size);
             assertThat(json).extractingPath("$.totalItems").isEqualTo(45);
         });
-        verify(listAllOrders).execute(page, size);
+        verify(listAllOrders).execute(Set.of(), page, size);
     }
 
     @ParameterizedTest
@@ -140,5 +141,18 @@ class AdminOrderControllerTest {
                 Instant.parse("2026-11-08T15:00:00Z"),
                 Instant.parse("2026-11-08T15:20:00Z"),
                 List.of(new OrderItem(1L, 10L, "Silpancho", new BigDecimal("45.00"), 2)));
+    }
+
+    @Test
+    void filtersTheOrdersOfThePlatformByStatus() {
+        Set<OrderStatus> finished = Set.of(OrderStatus.PICKED_UP, OrderStatus.REJECTED, OrderStatus.CANCELLED);
+        when(listAllOrders.execute(finished, 0, 20)).thenReturn(new PageResult<>(List.of(), 0, 20, 0));
+
+        var response = mvc.get()
+                .uri(LIST + "?status=PICKED_UP&status=REJECTED&status=CANCELLED")
+                .with(sessionOf("ADMIN", 1L));
+
+        assertThat(response).hasStatus(HttpStatus.OK);
+        verify(listAllOrders).execute(finished, 0, 20);
     }
 }

@@ -14,7 +14,7 @@ public interface OrderRepository {
 
     Optional<Order> findByIdForUpdate(Long id);
 
-    PageResult<Order> findPage(int page, int size);
+    PageResult<Order> findPage(Set<OrderStatus> statuses, int page, int size);
 
     PageResult<Order> findPageOfCustomer(Long customerId, int page, int size);
 

@@ -14,6 +14,8 @@ interface OrderJpaRepository extends JpaRepository<OrderEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<OrderEntity> findForUpdateById(Long id);
 
+    Page<OrderEntity> findAllByStatusIn(Collection<OrderStatus> statuses, Pageable pageable);
+
     Page<OrderEntity> findAllByCustomerId(Long customerId, Pageable pageable);
 
     Page<OrderEntity> findAllByRestaurantId(Long restaurantId, Pageable pageable);

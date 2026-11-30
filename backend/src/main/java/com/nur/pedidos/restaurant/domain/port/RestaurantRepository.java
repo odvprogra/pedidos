@@ -1,6 +1,8 @@
 package com.nur.pedidos.restaurant.domain.port;
 
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import java.util.Optional;
 
@@ -18,7 +20,7 @@ public interface RestaurantRepository {
 
     boolean existsByOwnerId(Long ownerId);
 
-    PageResult<Restaurant> findVisibleOpenFirst(int page, int size);
+    PageResult<Restaurant> findVisibleOpenFirst(RestaurantSearch search, int page, int size);
 
-    PageResult<Restaurant> findPageInRegistrationOrder(int page, int size);
+    PageResult<Restaurant> findPageInRegistrationOrder(RestaurantModerationSearch search, int page, int size);
 }

@@ -7,6 +7,9 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.nur.pedidos.TestcontainersConfiguration;
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
 import com.nur.pedidos.restaurant.domain.model.RestaurantCategory;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantState;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -188,7 +191,7 @@ class RestaurantPersistenceAdapterTest {
         save(10L, "Sabor Camba", false, false);
         save(11L, "Doña Ely", true, false);
 
-        PageResult<Restaurant> result = adapter.findVisibleOpenFirst(0, 20);
+        PageResult<Restaurant> result = adapter.findVisibleOpenFirst(RestaurantSearch.EVERYTHING, 0, 20);
 
         assertThat(result.items())
                 .extracting(Restaurant::getName, Restaurant::isOpen)
@@ -202,14 +205,92 @@ class RestaurantPersistenceAdapterTest {
     }
 
     @Test
+    void findsEveryRestaurantForTheAdminByNameAndByState() {
+        save(7L, "Pizzería Napoli", true, false);
+        save(8L, "Pizza Express", false, false);
+        save(9L, "Pizzas Suspendidas", true, true);
+        save(10L, "La Casona", true, false);
+
+        assertThat(adapter.findPageInRegistrationOrder(new RestaurantModerationSearch("pizz", null), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Pizzería Napoli", "Pizza Express", "Pizzas Suspendidas");
+        assertThat(adapter.findPageInRegistrationOrder(
+                                new RestaurantModerationSearch(null, RestaurantState.OPEN), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Pizzería Napoli", "La Casona");
+        assertThat(adapter.findPageInRegistrationOrder(
+                                new RestaurantModerationSearch(null, RestaurantState.CLOSED), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Pizza Express");
+        assertThat(adapter.findPageInRegistrationOrder(
+                                new RestaurantModerationSearch("pizz", RestaurantState.SUSPENDED), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Pizzas Suspendidas");
+    }
+
+    @Test
+    void findsTheVisibleRestaurantsByPartOfTheirNameIgnoringCase() {
+        save(7L, "Pizzería Napoli", true, false);
+        save(8L, "Pizza Express", false, false);
+        save(9L, "La Casona", true, false);
+        save(10L, "Pizzas del Suspendido", true, true);
+
+        PageResult<Restaurant> result =
+                adapter.findVisibleOpenFirst(new RestaurantSearch("  PIZZ ", null, false), 0, 20);
+
+        assertThat(result.items()).extracting(Restaurant::getName).containsExactly("Pizzería Napoli", "Pizza Express");
+        assertThat(result.totalItems()).isEqualTo(2);
+    }
+
+    @Test
+    void readsTheWildcardsOfTheSearchAsPlainText() {
+        save(7L, "Café 100% Yungas", true, false);
+        save(8L, "Café Tropical", true, false);
+        save(9L, "Sabor_Camba", true, false);
+        save(10L, "Sabor Camba", true, false);
+
+        assertThat(adapter.findVisibleOpenFirst(new RestaurantSearch("100%", null, false), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Café 100% Yungas");
+        assertThat(adapter.findVisibleOpenFirst(new RestaurantSearch("r_c", null, false), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Sabor_Camba");
+    }
+
+    @Test
+    void filtersTheVisibleRestaurantsByCategoryAndByThoseOpenNow() {
+        save(7L, "Pizzería Napoli", RestaurantCategory.PIZZA, true, false);
+        save(8L, "Pizza Express", RestaurantCategory.PIZZA, false, false);
+        save(9L, "Burger Lab", RestaurantCategory.BURGERS, true, false);
+
+        assertThat(adapter.findVisibleOpenFirst(new RestaurantSearch(null, RestaurantCategory.PIZZA, false), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Pizzería Napoli", "Pizza Express");
+        assertThat(adapter.findVisibleOpenFirst(new RestaurantSearch(null, RestaurantCategory.PIZZA, true), 0, 20)
+                        .items())
+                .extracting(Restaurant::getName)
+                .containsExactly("Pizzería Napoli");
+        assertThat(adapter.findVisibleOpenFirst(new RestaurantSearch(null, null, true), 0, 20)
+                        .totalItems())
+                .isEqualTo(2);
+    }
+
+    @Test
     void splitsTheVisibleRestaurantsInPagesWithTheirRealTotals() {
         save(7L, "La Casona", false, false);
         save(8L, "El Fogón", true, false);
         save(9L, "Pizzería Napoli", true, true);
         save(10L, "Sabor Camba", false, false);
 
-        PageResult<Restaurant> firstPage = adapter.findVisibleOpenFirst(0, 2);
-        PageResult<Restaurant> secondPage = adapter.findVisibleOpenFirst(1, 2);
+        PageResult<Restaurant> firstPage = adapter.findVisibleOpenFirst(RestaurantSearch.EVERYTHING, 0, 2);
+        PageResult<Restaurant> secondPage = adapter.findVisibleOpenFirst(RestaurantSearch.EVERYTHING, 1, 2);
 
         assertThat(firstPage.items()).extracting(Restaurant::getName).containsExactly("El Fogón", "La Casona");
         assertThat(secondPage.items()).extracting(Restaurant::getName).containsExactly("Sabor Camba");
@@ -222,7 +303,7 @@ class RestaurantPersistenceAdapterTest {
         save(7L, "La Casona", true, false);
         save(8L, "El Fogón", false, false);
 
-        PageResult<Restaurant> result = adapter.findVisibleOpenFirst(3, 2);
+        PageResult<Restaurant> result = adapter.findVisibleOpenFirst(RestaurantSearch.EVERYTHING, 3, 2);
 
         assertThat(result.items()).isEmpty();
         assertThat(result.page()).isEqualTo(3);
@@ -234,7 +315,7 @@ class RestaurantPersistenceAdapterTest {
     void returnsAnEmptyPageWhenNoRestaurantIsVisible() {
         save(7L, "La Casona", false, true);
 
-        PageResult<Restaurant> result = adapter.findVisibleOpenFirst(0, 20);
+        PageResult<Restaurant> result = adapter.findVisibleOpenFirst(RestaurantSearch.EVERYTHING, 0, 20);
 
         assertThat(result.items()).isEmpty();
         assertThat(result.totalItems()).isZero();
@@ -292,7 +373,8 @@ class RestaurantPersistenceAdapterTest {
         save(8L, "El Fogón", true, false);
         save(9L, "Pizzería Napoli", false, true);
 
-        PageResult<Restaurant> result = adapter.findPageInRegistrationOrder(0, 20);
+        PageResult<Restaurant> result =
+                adapter.findPageInRegistrationOrder(RestaurantModerationSearch.EVERY_RESTAURANT, 0, 20);
 
         assertThat(result.items())
                 .extracting(Restaurant::getName, Restaurant::isOpen, Restaurant::isSuspended)
@@ -309,7 +391,8 @@ class RestaurantPersistenceAdapterTest {
         save(8L, "El Fogón", false, true);
         save(9L, "Sabor Camba", false, false);
 
-        PageResult<Restaurant> secondPage = adapter.findPageInRegistrationOrder(1, 2);
+        PageResult<Restaurant> secondPage =
+                adapter.findPageInRegistrationOrder(RestaurantModerationSearch.EVERY_RESTAURANT, 1, 2);
 
         assertThat(secondPage.items()).extracting(Restaurant::getName).containsExactly("Sabor Camba");
         assertThat(secondPage.totalItems()).isEqualTo(3);
@@ -321,7 +404,8 @@ class RestaurantPersistenceAdapterTest {
         save(7L, "La Casona", true, false);
         save(8L, "El Fogón", false, true);
 
-        PageResult<Restaurant> result = adapter.findPageInRegistrationOrder(3, 2);
+        PageResult<Restaurant> result =
+                adapter.findPageInRegistrationOrder(RestaurantModerationSearch.EVERY_RESTAURANT, 3, 2);
 
         assertThat(result.items()).isEmpty();
         assertThat(result.totalItems()).isEqualTo(2);
@@ -339,16 +423,11 @@ class RestaurantPersistenceAdapterTest {
     }
 
     private void save(Long ownerId, String name, boolean open, boolean suspended) {
-        adapter.save(new Restaurant(
-                null,
-                ownerId,
-                name,
-                null,
-                "Calle Sucre 245",
-                RestaurantCategory.TRADITIONAL,
-                null,
-                open,
-                suspended,
-                NOW));
+        save(ownerId, name, RestaurantCategory.TRADITIONAL, open, suspended);
+    }
+
+    private void save(Long ownerId, String name, RestaurantCategory category, boolean open, boolean suspended) {
+        adapter.save(
+                new Restaurant(null, ownerId, name, null, "Calle Sucre 245", category, null, open, suspended, NOW));
     }
 }

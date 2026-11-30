@@ -12,6 +12,7 @@ import com.nur.pedidos.restaurant.application.ListVisibleRestaurantsUseCase;
 import com.nur.pedidos.restaurant.domain.exception.RestaurantNotFoundException;
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
 import com.nur.pedidos.restaurant.domain.model.RestaurantCategory;
+import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import com.nur.pedidos.shared.infrastructure.security.SecurityConfig;
 import java.time.Instant;
@@ -45,7 +46,7 @@ class PublicRestaurantControllerTest {
 
     @Test
     void listsTheFirstPageOfRestaurantsWithoutSession() {
-        when(listVisibleRestaurants.execute(0, 20))
+        when(listVisibleRestaurants.execute(RestaurantSearch.EVERYTHING, 0, 20))
                 .thenReturn(new PageResult<>(
                         List.of(
                                 restaurant(4L, "El Fogón", "Parrilla al carbón", true),
@@ -90,7 +91,8 @@ class PublicRestaurantControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"CUSTOMER", "OWNER", "ADMIN"})
     void listsTheRestaurantsForEveryRole(String role) {
-        when(listVisibleRestaurants.execute(0, 20)).thenReturn(new PageResult<>(List.of(), 0, 20, 0));
+        when(listVisibleRestaurants.execute(RestaurantSearch.EVERYTHING, 0, 20))
+                .thenReturn(new PageResult<>(List.of(), 0, 20, 0));
 
         assertThat(mvc.get().uri("/api/v1/restaurants").with(sessionOf(role, 3L)))
                 .hasStatus(HttpStatus.OK)
@@ -102,7 +104,8 @@ class PublicRestaurantControllerTest {
     @ParameterizedTest
     @CsvSource({"0, 1", "2, 20", "1000000, 100"})
     void listsTheRequestedPageAndSize(int page, int size) {
-        when(listVisibleRestaurants.execute(page, size)).thenReturn(new PageResult<>(List.of(), page, size, 45));
+        when(listVisibleRestaurants.execute(RestaurantSearch.EVERYTHING, page, size))
+                .thenReturn(new PageResult<>(List.of(), page, size, 45));
 
         var response = mvc.get().uri("/api/v1/restaurants?page=" + page + "&size=" + size);
 
@@ -111,7 +114,7 @@ class PublicRestaurantControllerTest {
             assertThat(json).extractingPath("$.size").isEqualTo(size);
             assertThat(json).extractingPath("$.totalItems").isEqualTo(45);
         });
-        verify(listVisibleRestaurants).execute(page, size);
+        verify(listVisibleRestaurants).execute(RestaurantSearch.EVERYTHING, page, size);
     }
 
     @ParameterizedTest
@@ -131,6 +134,40 @@ class PublicRestaurantControllerTest {
                     assertThat(json).extractingPath("$.code").isEqualTo("validation_failed");
                     assertThat(json).extractingPath("$.errors[0].field").isEqualTo(field);
                 });
+        verifyNoInteractions(listVisibleRestaurants);
+    }
+
+    @Test
+    void searchesByNameCategoryAndThoseOpenNow() {
+        RestaurantSearch search = new RestaurantSearch("pizza", RestaurantCategory.PIZZA, true);
+        when(listVisibleRestaurants.execute(search, 0, 20)).thenReturn(new PageResult<>(List.of(), 0, 20, 0));
+
+        var response = mvc.get().uri("/api/v1/restaurants?q=pizza&category=PIZZA&open=true");
+
+        assertThat(response).hasStatus(HttpStatus.OK);
+        verify(listVisibleRestaurants).execute(search, 0, 20);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"category=LOST, category", "open=maybe, open"})
+    void rejectsAFilterThatDoesNotExist(String query, String field) {
+        assertThat(mvc.get().uri("/api/v1/restaurants?" + query))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .satisfies(json -> {
+                    assertThat(json).extractingPath("$.code").isEqualTo("validation_failed");
+                    assertThat(json).extractingPath("$.errors[0].field").isEqualTo(field);
+                });
+        verifyNoInteractions(listVisibleRestaurants);
+    }
+
+    @Test
+    void rejectsASearchLongerThanSixtyCharacters() {
+        assertThat(mvc.get().uri("/api/v1/restaurants?q=" + "a".repeat(61)))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.errors[0].field")
+                .isEqualTo("q");
         verifyNoInteractions(listVisibleRestaurants);
     }
 

@@ -1,6 +1,7 @@
 package com.nur.pedidos.identity.application;
 
 import com.nur.pedidos.identity.domain.model.Account;
+import com.nur.pedidos.identity.domain.model.AccountSearch;
 import com.nur.pedidos.identity.domain.model.Role;
 import com.nur.pedidos.identity.domain.port.AccountRepository;
 import com.nur.pedidos.shared.domain.model.PageResult;
@@ -36,13 +37,14 @@ class InMemoryAccountRepository implements AccountRepository {
     }
 
     @Override
-    public PageResult<Account> findPageInRegistrationOrder(int page, int size) {
-        List<Account> items = accounts.values().stream()
+    public PageResult<Account> findPageInRegistrationOrder(AccountSearch search, int page, int size) {
+        List<Account> matching = accounts.values().stream()
+                .filter(search::matches)
                 .sorted(Comparator.comparing(Account::getId))
-                .skip((long) page * size)
-                .limit(size)
                 .toList();
-        return new PageResult<>(items, page, size, accounts.size());
+        List<Account> items =
+                matching.stream().skip((long) page * size).limit(size).toList();
+        return new PageResult<>(items, page, size, matching.size());
     }
 
     @Override

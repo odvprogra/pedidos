@@ -13,6 +13,7 @@ import com.nur.pedidos.identity.application.ReactivateAccountUseCase;
 import com.nur.pedidos.identity.application.SuspendAccountUseCase;
 import com.nur.pedidos.identity.domain.exception.AccountNotFoundException;
 import com.nur.pedidos.identity.domain.model.Account;
+import com.nur.pedidos.identity.domain.model.AccountSearch;
 import com.nur.pedidos.identity.domain.model.Role;
 import com.nur.pedidos.shared.domain.exception.DomainException;
 import com.nur.pedidos.shared.domain.model.PageResult;
@@ -50,7 +51,7 @@ class AccountControllerTest {
 
     @Test
     void listsTheFirstPageOfAccountsAsAdmin() {
-        when(listAccounts.execute(0, 20))
+        when(listAccounts.execute(AccountSearch.EVERYONE, 0, 20))
                 .thenReturn(new PageResult<>(
                         List.of(
                                 account(1L, "Administrador", "admin@pedidos.com", Role.ADMIN, false),
@@ -78,7 +79,8 @@ class AccountControllerTest {
     @ParameterizedTest
     @CsvSource({"0, 1", "2, 20", "1000000, 100"})
     void listsTheRequestedPageAndSize(int page, int size) {
-        when(listAccounts.execute(page, size)).thenReturn(new PageResult<>(List.of(), page, size, 45));
+        when(listAccounts.execute(AccountSearch.EVERYONE, page, size))
+                .thenReturn(new PageResult<>(List.of(), page, size, 45));
 
         var response =
                 mvc.get().uri("/api/v1/accounts?page=" + page + "&size=" + size).with(sessionOf("ADMIN", 1L));
@@ -88,7 +90,7 @@ class AccountControllerTest {
             assertThat(json).extractingPath("$.size").isEqualTo(size);
             assertThat(json).extractingPath("$.totalItems").isEqualTo(45);
         });
-        verify(listAccounts).execute(page, size);
+        verify(listAccounts).execute(AccountSearch.EVERYONE, page, size);
     }
 
     @ParameterizedTest
@@ -262,5 +264,29 @@ class AccountControllerTest {
 
     private static Account account(Long id, String name, String email, Role role, boolean suspended) {
         return new Account(id, name, email, "hashed:secreta123", role, suspended, NOW);
+    }
+
+    @Test
+    void searchesAccountsByTextRoleAndSuspension() {
+        AccountSearch search = new AccountSearch("ana", Role.OWNER, true);
+        when(listAccounts.execute(search, 0, 20)).thenReturn(new PageResult<>(List.of(), 0, 20, 0));
+
+        var response = mvc.get()
+                .uri("/api/v1/accounts?q=ana&role=OWNER&suspended=true")
+                .with(sessionOf("ADMIN", 1L));
+
+        assertThat(response).hasStatus(HttpStatus.OK);
+        verify(listAccounts).execute(search, 0, 20);
+    }
+
+    @Test
+    void rejectsARoleThatDoesNotExist() {
+        var response = mvc.get().uri("/api/v1/accounts?role=CHEF").with(sessionOf("ADMIN", 1L));
+
+        assertThat(response).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.code").isEqualTo("validation_failed");
+            assertThat(json).extractingPath("$.errors[0].field").isEqualTo("role");
+        });
+        verifyNoInteractions(listAccounts);
     }
 }

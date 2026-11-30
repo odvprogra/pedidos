@@ -37,7 +37,7 @@ import { formatPrice } from '@shared/utils/format-price';
 import { mediaQuery } from '@shared/utils/media-query';
 import { OrderChange, OrderStatus } from '@shared/utils/order-status';
 import { RejectionReason } from '@shared/utils/rejection-reason';
-import { Observable, Subscription } from 'rxjs';
+import { Observable, Subscription, merge } from 'rxjs';
 import { FinishedOrderRow } from '../../components/finished-order-row/finished-order-row';
 import { OrderCard } from '../../components/order-card/order-card';
 import { NewOrderChime } from '../../data-access/new-order-chime';
@@ -127,7 +127,7 @@ export class OrdersPage implements OnInit {
   private request: Subscription | null = null;
   private quietRequest: Subscription | null = null;
   private requestedPage = 0;
-  private staleWhileBusy = false;
+  private stale = false;
   private boardShown = false;
   private readonly shownFilter = signal<OrderFilter>('active');
 
@@ -189,7 +189,9 @@ export class OrdersPage implements OnInit {
 
   constructor() {
     this.live.messages$.pipe(takeUntilDestroyed()).subscribe((change) => this.hear(change));
-    this.live.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => this.reloadQuietly());
+    merge(this.live.reconnected$, this.live.refused$)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.reloadQuietly());
     effect(() => {
       const pendingCount = this.pendingIds().size;
       this.titleService.setTitle(
@@ -344,10 +346,13 @@ export class OrdersPage implements OnInit {
 
   private reloadQuietly(): void {
     if (this.busy()) {
-      this.staleWhileBusy = true;
+      this.stale = true;
       return;
     }
-    this.staleWhileBusy = false;
+    if (this.problem() !== null) {
+      return;
+    }
+    this.stale = false;
     const filter = this.filter();
     const focusWasInList = this.focusIsInList();
     const focusedId = this.cards()
@@ -357,7 +362,11 @@ export class OrdersPage implements OnInit {
     this.quietRequest?.unsubscribe();
     this.quietRequest = this.listOf(filter, this.requestedPage).subscribe({
       next: (result) => {
-        if (filter !== this.filter() || this.busy()) {
+        if (this.busy()) {
+          this.stale = true;
+          return;
+        }
+        if (filter !== this.filter()) {
           return;
         }
         this.display(filter, result);
@@ -369,11 +378,12 @@ export class OrdersPage implements OnInit {
           });
         }
       },
+      error: () => (this.stale = true),
     });
   }
 
   private catchUp(): void {
-    if (this.staleWhileBusy) {
+    if (this.stale) {
       this.reloadQuietly();
     }
   }

@@ -21,6 +21,7 @@ describe('ServerEvents', () => {
   let connection: LiveConnection<Change>;
   let received: Change[];
   let reconnections: boolean[];
+  let refusals: number;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -31,8 +32,10 @@ describe('ServerEvents', () => {
     connection = TestBed.createComponent(Follower).componentInstance.connection;
     received = [];
     reconnections = [];
+    refusals = 0;
     connection.messages$.subscribe((change) => received.push(change));
     connection.reconnected$.subscribe((wasInterrupted) => reconnections.push(wasInterrupted));
+    connection.refused$.subscribe(() => (refusals += 1));
   });
 
   afterEach(() => vi.useRealTimers());
@@ -110,6 +113,25 @@ describe('ServerEvents', () => {
 
     sources.latest(URL).connect();
     expect(connection.state()).toBe('live');
+  });
+
+  it('tells that it connected late when the first attempt failed', () => {
+    sources.latest(URL).refuse();
+    vi.advanceTimersByTime(REOPEN_DELAYS_MS[0]);
+
+    sources.latest(URL).connect();
+
+    expect(reconnections).toEqual([false]);
+  });
+
+  it('tells when the server refuses the connection but not when it only drops', () => {
+    sources.latest(URL).connect();
+    sources.latest(URL).drop();
+    expect(refusals).toBe(0);
+
+    sources.latest(URL).refuse();
+
+    expect(refusals).toBe(1);
   });
 
   it('closes the connection when the page that follows it goes away', () => {

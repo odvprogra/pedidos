@@ -43,7 +43,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | `PublicRestaurantControllerTest#listsTheFirstPageOfRestaurantsWithoutSession`     | [backend/…/restaurant/infrastructure/web/PublicRestaurantControllerTest.java:48](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/PublicRestaurantControllerTest.java#L48)                       |
 | `RestaurantPersistenceAdapterTest#listsTheVisibleRestaurantsWithTheOpenOnesFirst` | [backend/…/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java:187](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java#L187) |
 | `restaurant-list-page.spec.ts`                                                    | [frontend/…/features/restaurants/pages/restaurant-list-page/restaurant-list-page.spec.ts](../frontend/src/app/features/restaurants/pages/restaurant-list-page/restaurant-list-page.spec.ts)                            |
-| `01-place-order.spec.ts "the restaurants show their category, logo and status"`   | [e2e/tests/01-place-order.spec.ts:52](../e2e/tests/01-place-order.spec.ts#L52)                                                                                                                                         |
+| `01-place-order.spec.ts "the restaurants show their category, logo and status"`   | [e2e/tests/01-place-order.spec.ts:53](../e2e/tests/01-place-order.spec.ts#L53)                                                                                                                                         |
 
 ### 5. Detalle de restaurante
 
@@ -89,7 +89,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | `MarkProductAvailableUseCaseTest`                                                   | [backend/…/catalog/application/MarkProductAvailableUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/catalog/application/MarkProductAvailableUseCaseTest.java)        |
 | `ProductTest#marksAnAvailableProductAsSoldOut`                                      | [backend/…/catalog/domain/model/ProductTest.java:179](../backend/src/test/java/com/nur/pedidos/catalog/domain/model/ProductTest.java#L179)                                     |
 | `catalog-page.spec.ts "marks a product as sold out"`                                | [frontend/…/features/restaurant-admin/pages/catalog-page/catalog-page.spec.ts:557](../frontend/src/app/features/restaurant-admin/pages/catalog-page/catalog-page.spec.ts#L557) |
-| `04-cart-rules.spec.ts "a sold-out product or a closed restaurant cannot be added"` | [e2e/tests/04-cart-rules.spec.ts:50](../e2e/tests/04-cart-rules.spec.ts#L50)                                                                                                   |
+| `04-cart-rules.spec.ts "a sold-out product or a closed restaurant cannot be added"` | [e2e/tests/04-cart-rules.spec.ts:52](../e2e/tests/04-cart-rules.spec.ts#L52)                                                                                                   |
 
 ### 10. Carrito de compras
 
@@ -282,7 +282,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | Test                                                        | Dónde está                                                                                                                                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `OrderLinesTest#rejectsAnOrderWithoutProducts`              | [backend/…/order/domain/model/OrderLinesTest.java:22](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderLinesTest.java#L22) |
-| `04-cart-rules.spec.ts "an empty cart cannot be confirmed"` | [e2e/tests/04-cart-rules.spec.ts:69](../e2e/tests/04-cart-rules.spec.ts#L69)                                                               |
+| `04-cart-rules.spec.ts "an empty cart cannot be confirmed"` | [e2e/tests/04-cart-rules.spec.ts:71](../e2e/tests/04-cart-rules.spec.ts#L71)                                                               |
 
 #### Errores con códigos HTTP coherentes
 
@@ -405,6 +405,7 @@ verificación separadas
 | `RestaurantSuspensionFlowTest`     | [backend/…/restaurant/RestaurantSuspensionFlowTest.java](../backend/src/test/java/com/nur/pedidos/restaurant/RestaurantSuspensionFlowTest.java)                                                               |
 | `OrderLockingTest`                 | [backend/…/order/OrderLockingTest.java](../backend/src/test/java/com/nur/pedidos/order/OrderLockingTest.java)                                                                                                 |
 | `RestaurantLockingTest`            | [backend/…/restaurant/RestaurantLockingTest.java](../backend/src/test/java/com/nur/pedidos/restaurant/RestaurantLockingTest.java)                                                                             |
+| `AccountLockingTest`               | [backend/…/identity/AccountLockingTest.java](../backend/src/test/java/com/nur/pedidos/identity/AccountLockingTest.java)                                                                                       |
 | `CategoryPersistenceAdapterTest`   | [backend/…/catalog/infrastructure/persistence/CategoryPersistenceAdapterTest.java](../backend/src/test/java/com/nur/pedidos/catalog/infrastructure/persistence/CategoryPersistenceAdapterTest.java)           |
 | `ProductPersistenceAdapterTest`    | [backend/…/catalog/infrastructure/persistence/ProductPersistenceAdapterTest.java](../backend/src/test/java/com/nur/pedidos/catalog/infrastructure/persistence/ProductPersistenceAdapterTest.java)             |
 | `AccountPersistenceAdapterTest`    | [backend/…/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java)           |
@@ -427,7 +428,7 @@ verificación separadas
 | `OrderPersistenceAdapterTest`                                  | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java)                     |
 | `RestaurantPersistenceAdapterTest`                             | [backend/…/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java) |
 | `AuthFlowTest#storesTheRegisteredAccountWithItsPasswordHashed` | [backend/…/identity/AuthFlowTest.java:102](../backend/src/test/java/com/nur/pedidos/identity/AuthFlowTest.java#L102)                                                                                          |
-| `SecuritySessionsTest`                                         | [backend/…/shared/infrastructure/security/SecuritySessionsTest.java](../backend/src/test/java/com/nur/pedidos/shared/infrastructure/security/SecuritySessionsTest.java)                                       |
+| `AuthFlowTest#closesEveryOpenSessionOfASuspendedAccount`       | [backend/…/identity/AuthFlowTest.java:175](../backend/src/test/java/com/nur/pedidos/identity/AuthFlowTest.java#L175)                                                                                          |
 
 ### 10. Se prueban endpoints de la API
 
@@ -620,7 +621,7 @@ puertos se reemplazan por fakes en memoria
 | Test                                                                                     | Dónde está                                                                     |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `E2E 01 · a customer places an order from the menu to the confirmation`                  | [e2e/tests/01-place-order.spec.ts:6](../e2e/tests/01-place-order.spec.ts#L6)   |
-| `E2E 01 · the restaurants show their category, logo and status, and the menu its photos` | [e2e/tests/01-place-order.spec.ts:52](../e2e/tests/01-place-order.spec.ts#L52) |
+| `E2E 01 · the restaurants show their category, logo and status, and the menu its photos` | [e2e/tests/01-place-order.spec.ts:53](../e2e/tests/01-place-order.spec.ts#L53) |
 
 ### E2E 02 · Gestión del pedido
 
@@ -641,10 +642,10 @@ puertos se reemplazan por fakes en memoria
 
 | Test                                                                                | Dónde está                                                                   |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `E2E 04 · the cart asks before mixing products of two restaurants`                  | [e2e/tests/04-cart-rules.spec.ts:22](../e2e/tests/04-cart-rules.spec.ts#L22) |
-| `E2E 04 · the cart starts again with the other restaurant when the customer agrees` | [e2e/tests/04-cart-rules.spec.ts:36](../e2e/tests/04-cart-rules.spec.ts#L36) |
-| `E2E 04 · a sold-out product or a closed restaurant cannot be added`                | [e2e/tests/04-cart-rules.spec.ts:50](../e2e/tests/04-cart-rules.spec.ts#L50) |
-| `E2E 04 · an empty cart cannot be confirmed`                                        | [e2e/tests/04-cart-rules.spec.ts:69](../e2e/tests/04-cart-rules.spec.ts#L69) |
+| `E2E 04 · the cart asks before mixing products of two restaurants`                  | [e2e/tests/04-cart-rules.spec.ts:24](../e2e/tests/04-cart-rules.spec.ts#L24) |
+| `E2E 04 · the cart starts again with the other restaurant when the customer agrees` | [e2e/tests/04-cart-rules.spec.ts:38](../e2e/tests/04-cart-rules.spec.ts#L38) |
+| `E2E 04 · a sold-out product or a closed restaurant cannot be added`                | [e2e/tests/04-cart-rules.spec.ts:52](../e2e/tests/04-cart-rules.spec.ts#L52) |
+| `E2E 04 · an empty cart cannot be confirmed`                                        | [e2e/tests/04-cart-rules.spec.ts:71](../e2e/tests/04-cart-rules.spec.ts#L71) |
 
 ### E2E 05 · Control de acceso
 
@@ -677,8 +678,8 @@ Los cambios de los pedidos llegan sin recargar
 | `orders-page.spec.ts "warns when the customer cancels a pending order"`                               | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:829](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L829)     |
 | `order-detail-page.spec.ts "shows the order as soon as the restaurant changes it and announces it"`   | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:493](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L493) |
 | `order-detail-page.spec.ts "closes the question to cancel when the restaurant accepts meanwhile"`     | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:557](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L557) |
-| `E2E 06 · the restaurant and the customer see each step without reloading`                            | [e2e/tests/06-live-orders.spec.ts:29](../e2e/tests/06-live-orders.spec.ts#L29)                                                                                                 |
-| `E2E 06 · the restaurant sees a cancellation without reloading`                                       | [e2e/tests/06-live-orders.spec.ts:62](../e2e/tests/06-live-orders.spec.ts#L62)                                                                                                 |
+| `E2E 06 · the restaurant and the customer see each step without reloading`                            | [e2e/tests/06-live-orders.spec.ts:15](../e2e/tests/06-live-orders.spec.ts#L15)                                                                                                 |
+| `E2E 06 · the restaurant sees a cancellation without reloading`                                       | [e2e/tests/06-live-orders.spec.ts:48](../e2e/tests/06-live-orders.spec.ts#L48)                                                                                                 |
 
 ### Datos de contacto en el pedido
 
@@ -716,5 +717,36 @@ una nota y el dueño lo rechaza con un motivo ([hacia-produccion.md](hacia-produ
 | `confirm-panel.spec.ts`                                                                               | [frontend/…/shared/ui/confirm-panel/confirm-panel.spec.ts](../frontend/src/app/shared/ui/confirm-panel/confirm-panel.spec.ts)                                                                              |
 | `order-detail-page.spec.ts "reminds where an order in %s is picked up and how to get there"`          | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:157](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L157)                             |
 | `order-detail-page.spec.ts "explains a rejection and offers other restaurants"`                       | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:532](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L532)                             |
-| `E2E 07 · the restaurant knows who to hand the order to and tells why it rejects it`                  | [e2e/tests/07-order-contact.spec.ts:12](../e2e/tests/07-order-contact.spec.ts#L12)                                                                                                                         |
-| `E2E 07 · the customer saves the phone in the account`                                                | [e2e/tests/07-order-contact.spec.ts:54](../e2e/tests/07-order-contact.spec.ts#L54)                                                                                                                         |
+| `E2E 07 · the restaurant knows who to hand the order to and tells why it rejects it`                  | [e2e/tests/07-order-contact.spec.ts:5](../e2e/tests/07-order-contact.spec.ts#L5)                                                                                                                           |
+| `E2E 07 · the customer saves the phone in the account`                                                | [e2e/tests/07-order-contact.spec.ts:48](../e2e/tests/07-order-contact.spec.ts#L48)                                                                                                                         |
+
+### Búsqueda, filtros, navegación y lo demás
+
+Los archivos que no nombra ningún punto de arriba: la búsqueda y los filtros, la barra de navegación
+del celular, el reloj y las piezas compartidas. `ArchitectureTest` verifica las capas del backend.
+
+| Test                                | Dónde está                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ArchitectureTest`                  | [backend/…/ArchitectureTest.java](../backend/src/test/java/com/nur/pedidos/ArchitectureTest.java)                                                                                     |
+| `AccountSearchTest`                 | [backend/…/identity/domain/model/AccountSearchTest.java](../backend/src/test/java/com/nur/pedidos/identity/domain/model/AccountSearchTest.java)                                       |
+| `CustomerDirectoryAdapterTest`      | [backend/…/order/infrastructure/identity/CustomerDirectoryAdapterTest.java](../backend/src/test/java/com/nur/pedidos/order/infrastructure/identity/CustomerDirectoryAdapterTest.java) |
+| `ListVisibleRestaurantsUseCaseTest` | [backend/…/restaurant/application/ListVisibleRestaurantsUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/restaurant/application/ListVisibleRestaurantsUseCaseTest.java)     |
+| `RestaurantModerationSearchTest`    | [backend/…/restaurant/domain/model/RestaurantModerationSearchTest.java](../backend/src/test/java/com/nur/pedidos/restaurant/domain/model/RestaurantModerationSearchTest.java)         |
+| `RestaurantSearchTest`              | [backend/…/restaurant/domain/model/RestaurantSearchTest.java](../backend/src/test/java/com/nur/pedidos/restaurant/domain/model/RestaurantSearchTest.java)                             |
+| `SecuritySessionsTest`              | [backend/…/shared/infrastructure/security/SecuritySessionsTest.java](../backend/src/test/java/com/nur/pedidos/shared/infrastructure/security/SecuritySessionsTest.java)               |
+| `pending-orders.spec.ts`            | [frontend/…/core/orders/pending-orders.spec.ts](../frontend/src/app/core/orders/pending-orders.spec.ts)                                                                               |
+| `clock.spec.ts`                     | [frontend/…/core/time/clock.spec.ts](../frontend/src/app/core/time/clock.spec.ts)                                                                                                     |
+| `platform-order-row.spec.ts`        | [frontend/…/features/admin/components/platform-order-row/platform-order-row.spec.ts](../frontend/src/app/features/admin/components/platform-order-row/platform-order-row.spec.ts)     |
+| `moderation-list.spec.ts`           | [frontend/…/features/admin/data-access/moderation-list.spec.ts](../frontend/src/app/features/admin/data-access/moderation-list.spec.ts)                                               |
+| `admin-filters.spec.ts`             | [frontend/…/features/admin/models/admin-filters.spec.ts](../frontend/src/app/features/admin/models/admin-filters.spec.ts)                                                             |
+| `order.spec.ts`                     | [frontend/…/features/orders/models/order.spec.ts](../frontend/src/app/features/orders/models/order.spec.ts)                                                                           |
+| `new-order-chime.spec.ts`           | [frontend/…/features/restaurant-admin/data-access/new-order-chime.spec.ts](../frontend/src/app/features/restaurant-admin/data-access/new-order-chime.spec.ts)                         |
+| `order.spec.ts`                     | [frontend/…/features/restaurant-admin/models/order.spec.ts](../frontend/src/app/features/restaurant-admin/models/order.spec.ts)                                                       |
+| `active-section.spec.ts`            | [frontend/…/features/restaurants/models/active-section.spec.ts](../frontend/src/app/features/restaurants/models/active-section.spec.ts)                                               |
+| `restaurant-filters.spec.ts`        | [frontend/…/features/restaurants/models/restaurant-filters.spec.ts](../frontend/src/app/features/restaurants/models/restaurant-filters.spec.ts)                                       |
+| `header.spec.ts`                    | [frontend/…/layout/header/header.spec.ts](../frontend/src/app/layout/header/header.spec.ts)                                                                                           |
+| `tab-bar.spec.ts`                   | [frontend/…/layout/tab-bar/tab-bar.spec.ts](../frontend/src/app/layout/tab-bar/tab-bar.spec.ts)                                                                                       |
+| `live-status.spec.ts`               | [frontend/…/shared/ui/live-status/live-status.spec.ts](../frontend/src/app/shared/ui/live-status/live-status.spec.ts)                                                                 |
+| `count-badge.spec.ts`               | [frontend/…/shared/utils/count-badge.spec.ts](../frontend/src/app/shared/utils/count-badge.spec.ts)                                                                                   |
+| `format-date-time.spec.ts`          | [frontend/…/shared/utils/format-date-time.spec.ts](../frontend/src/app/shared/utils/format-date-time.spec.ts)                                                                         |
+| `media-query.spec.ts`               | [frontend/…/shared/utils/media-query.spec.ts](../frontend/src/app/shared/utils/media-query.spec.ts)                                                                                   |

@@ -11,17 +11,21 @@ Se prueba comportamiento, no líneas. Cada cambio lleva tests en la capa donde v
 | `infrastructure.persistence` | Integración  | `@DataJpaTest` + Testcontainers                  | PostgreSQL real con el esquema de Flyway, nunca H2     |
 | `infrastructure.web`         | Slice        | `@WebMvcTest` + `MockMvcTester` + `@MockitoBean` | Estados HTTP, validación, permisos y Problem Details   |
 | `infrastructure.security`    | Unitario     | JUnit + AssertJ                                  | Sin Spring, con la librería real (BCrypt)              |
-| Sesiones en `shared`         | Integración  | `@JdbcTest` + Testcontainers                     | Spring Session JDBC real sobre el esquema de Flyway    |
-| `infrastructure.startup`     | Unitario     | JUnit + mock del caso de uso                     | Qué hace con cada configuración, sin Spring            |
+| Sesiones en `shared`         | Unitario     | JUnit + AssertJ                                  | Sin Spring; Spring Session real se prueba en el flujo  |
 | Adaptador a otro módulo      | Unitario     | JUnit + mock del caso de uso del otro módulo     | Qué devuelve y qué error deja pasar, sin Spring        |
 | Arquitectura                 | ArchUnit     | `ArchitectureTest`                               | No se desactivan reglas                                |
-| Aplicación completa          | Contexto     | `@SpringBootTest` + Testcontainers               | Solo `contextLoads` y flujos críticos, como la sesión  |
+| Aplicación completa          | Contexto     | `@SpringBootTest` + Testcontainers               | Solo flujos críticos, como la sesión                   |
 
-- Un bloqueo de la base, como el de `findByIdForUpdate` en los pedidos y en los restaurantes, se
-  prueba con dos transacciones reales en un `@SpringBootTest` (`OrderLockingTest`,
-  `RestaurantLockingTest`): una toma la fila y espera un `CountDownLatch`, y la otra tiene que
-  quedar esperando hasta que la primera termina. Sin el bloqueo el test falla, porque la segunda no
-  espera o pisa lo que guardó la primera.
+- Un bloqueo de la base, como el de `findByIdForUpdate` en los pedidos, los restaurantes y las
+  cuentas, se prueba con dos transacciones reales en un `@SpringBootTest` (`OrderLockingTest`,
+  `RestaurantLockingTest`, `AccountLockingTest`): una toma la fila y espera un `CountDownLatch`, y
+  la otra tiene que quedar esperando hasta que la primera termina. Sin el bloqueo el test falla,
+  porque la segunda no espera o pisa lo que guardó la primera.
+- El proyecto conserva los tests de la rúbrica y los de lo que se agregó después; los demás se
+  quitaron a propósito para que cada punto del checklist lleve a pocos archivos. Por eso algunos
+  controllers del dueño (`RestaurantController`, `CategoryController`, `CatalogController`) no tienen
+  su matriz de roles: los permisos de la sección Seguridad se prueban en los controllers que nombra
+  [rubrica.md](../rubrica.md) y, por la interfaz, en el E2E 05. Un endpoint nuevo sí la lleva.
 - Nombre del método: describe el comportamiento en inglés, en camelCase:
   `rejectsAnOrderWithoutItems`, `returnsNotFoundWhenTheRestaurantDoesNotExist`.
 - Una conducta por test. Preparación, acción y verificación separadas por líneas en blanco.
@@ -50,7 +54,8 @@ niveles:
   Recorre registro, `/me`, logout (después responde 401) y suspensión (la sesión que estaba abierta
   responde 401 en la próxima petición). Arranca con `ADMIN_EMAIL` y `ADMIN_PASSWORD` en
   `properties`, así el admin que suspende es el que creó el backend al arrancar. También cubre los
-  adaptadores que solo delegan, como `SpringSessionAccountSessions`, que no tienen test propio.
+  adaptadores que solo delegan, como `SpringSessionAccountSessions`, que no tienen test propio, y la
+  creación del primer admin al arrancar (`infrastructure.startup`).
   `RestaurantSuspensionFlowTest` usa las mismas `properties` para que el admin suspenda y reactive
   un restaurante, y recorre lo que pasa con el listado, el menú, los pedidos y el dueño.
 
@@ -62,12 +67,12 @@ algo pase.
 Las migraciones de Flyway ([ADR-0009](../adr/0009-modelo-de-datos-y-migraciones-con-flyway.md)) no
 tienen tests propios; las prueban los tests que ya usan Testcontainers:
 
-| Qué se verifica                                      | Dónde                                        | Cómo falla                              |
-| ---------------------------------------------------- | -------------------------------------------- | --------------------------------------- |
-| Todas las migraciones corren sobre una base vacía    | Todo test con Testcontainers                 | El contexto no levanta                  |
-| Cada entidad coincide con su tabla                   | `contextLoads`, por `ddl-auto: validate`     | `Schema validation: missing column ...` |
-| El nombre de cada archivo                            | Al arrancar, por `validate-migration-naming` | `Invalid SQL filenames found`           |
-| Las restricciones que sostienen una regla de negocio | `@DataJpaTest` del adaptador                 | `DataIntegrityViolationException`       |
+| Qué se verifica                                      | Dónde                                            | Cómo falla                              |
+| ---------------------------------------------------- | ------------------------------------------------ | --------------------------------------- |
+| Todas las migraciones corren sobre una base vacía    | Todo test con Testcontainers                     | El contexto no levanta                  |
+| Cada entidad coincide con su tabla                   | Todo `@SpringBootTest`, por `ddl-auto: validate` | `Schema validation: missing column ...` |
+| El nombre de cada archivo                            | Al arrancar, por `validate-migration-naming`     | `Invalid SQL filenames found`           |
+| Las restricciones que sostienen una regla de negocio | `@DataJpaTest` del adaptador                     | `DataIntegrityViolationException`       |
 
 - `validate` revisa tablas, columnas y tipos, pero no los `check`, los únicos ni los nulos. Por eso
   el test del adaptador guarda una fila que rompe la restricción y espera
@@ -103,11 +108,19 @@ datos reales. Viven en `e2e/`, con Playwright
 | `03-order-history.spec.ts`  | E2E 03: Mis pedidos, el detalle con productos, total y estado; un pedido ajeno no se ve                                                          |
 | `04-cart-rules.spec.ts`     | E2E 04: carrito de un solo restaurante, producto agotado, local cerrado y carrito vacío                                                          |
 | `05-access-control.spec.ts` | E2E 05: sin sesión, rol incorrecto en la interfaz y en la API, y el admin que entra y ve los pedidos                                             |
+| `06-live-orders.spec.ts`    | Fuera del enunciado: el dueño y el cliente ven los cambios del pedido sin recargar                                                               |
+| `07-order-contact.spec.ts`  | Fuera del enunciado: teléfono del cliente, nota, motivo de rechazo y "Cómo llegar"                                                               |
 
 - `cd e2e && npm test` recrea la base `pedidos_e2e`, levanta el backend en el 8090 y el frontend en
-  el 4210 y corre todo. Necesita Docker, Java 21 y Chrome. La primera vez: `npm install` en `e2e/`.
-- Cada test crea sus datos por la API (`support/seed.ts`), con nombres propios, y después usa la
-  interfaz para lo que prueba. Ningún test depende de lo que dejó otro.
+  el 4210 y corre todo. Necesita Docker, Java 21 y Chrome. La primera vez: `npm ci` en `e2e/`.
+- Cada test crea sus datos por la API (`support/seed.ts`), con un nombre de restaurante que no se
+  repite, y después usa la interfaz para lo que prueba. Ningún test depende de lo que dejó otro: se
+  pueden repetir sobre la misma base (`npm test -- --repeat-each=2`).
+- Para actuar con dos cuentas a la vez se usa el fixture `signedIn` (`support/fixtures.ts`), que abre
+  una ventana por cuenta y la cierra al terminar el test.
+- El Chrome de las pruebas solo resuelve `localhost`, así que no dependen de internet. El backend de
+  las pruebas arranca con el reinicio de devtools apagado: si el editor vuelve a compilar mientras
+  corren, no se cae.
 - Los selectores son los de un usuario: `getByRole` con el nombre accesible y `getByLabel`. Un
   `data-*` solo cuando el texto no alcanza, como el total o la insignia de estado.
 - Descripciones en inglés, con el número del flujo del enunciado: `test('E2E 02 · ...')`.

@@ -8,7 +8,7 @@ test('E2E 01 · a customer places an order from the menu to the confirmation', a
     { name: 'Silpancho', price: 45 },
     { name: 'Limonada', price: 10.5 },
   ]);
-  const customer = await registerAccount('Ana Rojas', 'CUSTOMER');
+  const customer = await registerAccount('Ana Rojas', 'CUSTOMER', { phone: null });
 
   await logIn(page, customer);
   await page.getByRole('link', { name: 'La Casona, Abierto' }).click();
@@ -33,13 +33,20 @@ test('E2E 01 · a customer places an order from the menu to the confirmation', a
   await expect(summary).toContainText('Productos3');
   await expect(summary).toContainText(/Total\s*Bs\s66,00/);
 
+  await page.getByLabel('Nota para el local (opcional)').fill('Sin cebolla, por favor');
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await expect(page.getByLabel('Tu teléfono')).toBeFocused();
+  await page.getByLabel('Tu teléfono').fill('+591 712-34567');
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: '¡Pedido confirmado!' })).toBeVisible();
+  await expect(page.locator('[data-order-note]')).toContainText('Sin cebolla, por favor');
   const placed = page.getByRole('heading', { name: /^Pedido #\d+$/ });
   await expect(placed).toBeVisible();
   await expect(page.locator('[data-total]')).toHaveText(money('66,00'));
   await expect(page.locator('[data-status]')).toHaveText('Pendiente');
+  const account = await customer.api.get<{ phone: string }>('/api/v1/auth/me');
+  expect(account.phone).toBe('+59171234567');
 });
 
 test('E2E 01 · the restaurants show their category, logo and status, and the menu its photos', async ({

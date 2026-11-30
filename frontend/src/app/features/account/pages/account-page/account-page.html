@@ -1,7 +1,9 @@
 <section class="mx-auto max-w-xl px-4 pt-5 pb-8 sm:py-12">
-  <h1 tabindex="-1" class="text-2xl font-extrabold tracking-tight outline-none sm:text-4xl">
-    Tu cuenta
-  </h1>
+  <app-page-header
+    eyebrow="Cuenta"
+    heading="Tu cuenta"
+    subtitle="Tus datos de ingreso y la salida de la app."
+  />
 
   @if (account(); as account) {
     <div

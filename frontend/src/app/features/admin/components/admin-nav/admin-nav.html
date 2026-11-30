@@ -1,10 +1,10 @@
 <nav
   aria-label="Secciones del panel"
-  class="flex w-full rounded-xl border border-line bg-surface p-1 max-md:hidden sm:inline-flex sm:w-auto"
+  class="hidden rounded-xl border border-line bg-surface p-1 md:inline-flex"
 >
   @for (section of sections; track section.path) {
     <a
-      class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[current=page]:bg-brand aria-[current=page]:text-white sm:flex-none sm:px-4"
+      class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-bold text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-[current=page]:bg-brand aria-[current=page]:text-white"
       routerLinkActive
       ariaCurrentWhenActive="page"
       [routerLink]="section.path"
@@ -12,7 +12,7 @@
     >
       <svg
         aria-hidden="true"
-        class="hidden size-4 shrink-0 sm:block"
+        class="size-4 shrink-0"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

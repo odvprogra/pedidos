@@ -6,6 +6,8 @@ import { Page } from '@core/http/page';
 import { FakeEventSources } from '@core/live/fake-event-sources';
 import { OPEN_EVENT_SOURCE } from '@core/live/server-events';
 import { Announcer } from '@shared/ui/live-region/announcer';
+import { CartStore } from '@core/cart/cart-store';
+import { Router } from '@angular/router';
 import { Order } from '../../models/order';
 import { OrderListPage } from './order-list-page';
 
@@ -73,13 +75,13 @@ describe('OrderListPage', () => {
   }
 
   function titles(): string[] {
-    return Array.from(page().querySelectorAll('li h2'), (title) =>
+    return Array.from(page().querySelectorAll('li h3'), (title) =>
       (title.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
   }
 
   function list(): HTMLElement | null {
-    return page().querySelector('ul');
+    return page().querySelector('[data-order-list]');
   }
 
   function button(label: string): HTMLButtonElement {
@@ -262,6 +264,135 @@ describe('OrderListPage', () => {
       expect(text()).toContain('Página 2 de 2');
     });
   });
+  describe('the sections', () => {
+    it('puts the orders in progress first, the ready ones on top, and the rest below', async () => {
+      const ready = order(41, 'Pollos Kiki', 'READY');
+      await respond(pageOf([NEWEST, OLDER, ready]));
+
+      const active = Array.from(page().querySelectorAll('[data-active-orders] li h3'), (title) =>
+        title.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      const past = Array.from(page().querySelectorAll('[data-past-orders] li h3'), (title) =>
+        title.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      expect(active).toEqual(['Pedido #41 · Pollos Kiki', 'Pedido #43 · El Fogón']);
+      expect(past).toEqual(['Pedido #42 · La Casona']);
+      expect(page().querySelector('[data-ready-strip]')?.textContent).toContain(
+        '¡Listo para retirar!',
+      );
+    });
+
+    it('says what each order had instead of only how many products', async () => {
+      await respond(pageOf([OLDER]));
+
+      expect(page().querySelector('[data-summary]')?.textContent?.trim()).toBe('2 × Silpancho');
+      expect(page().querySelector('[data-active-orders]')).toBeNull();
+    });
+  });
+
+  describe('ordering again', () => {
+    const RESTAURANT_URL = '/api/v1/restaurants/4';
+    const MENU_URL = '/api/v1/restaurants/4/catalog';
+    const LA_CASONA = { id: 4, name: 'La Casona', address: 'Calle Sucre 245', open: true };
+
+    afterEach(() => localStorage.clear());
+
+    function menuWith(available: boolean) {
+      return {
+        categories: [{ products: [{ id: 10, name: 'Silpancho', price: 48, available }] }],
+      };
+    }
+
+    async function answer(restaurant = LA_CASONA, menu = menuWith(true)): Promise<void> {
+      httpTesting.expectOne(RESTAURANT_URL).flush(restaurant);
+      httpTesting.expectOne(MENU_URL).flush(menu);
+      await fixture.whenStable();
+    }
+
+    function notice(): string {
+      return (page().querySelector('app-sticky-notice')?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    it('fills the cart with the same products at today’s price and opens it', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      await respond(pageOf([OLDER]));
+
+      button('Pedir de nuevo').click();
+      await fixture.whenStable();
+      expect(button('Armando tu carrito…').getAttribute('aria-disabled')).toBe('true');
+      await answer();
+
+      const cart = TestBed.inject(CartStore);
+      expect(cart.restaurant()?.name).toBe('La Casona');
+      expect(cart.items()).toEqual([{ productId: 10, name: 'Silpancho', price: 48, quantity: 2 }]);
+      expect(navigate).toHaveBeenCalledWith('/carrito');
+    });
+
+    it('asks before replacing a cart that already has products', async () => {
+      const cart = TestBed.inject(CartStore);
+      cart.add(
+        { id: 7, name: 'El Fogón', address: 'Av. Banzer 120' },
+        { id: 20, name: 'Napolitana', price: 70 },
+      );
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      await respond(pageOf([OLDER]));
+
+      button('Pedir de nuevo').click();
+      await fixture.whenStable();
+
+      expect(text()).toContain('¿Reemplazar tu carrito?');
+      expect(text()).toContain('Se quitan los productos de El Fogón');
+      httpTesting.expectNone(RESTAURANT_URL);
+
+      button('Reemplazar').click();
+      await fixture.whenStable();
+      await answer();
+
+      expect(cart.restaurant()?.name).toBe('La Casona');
+    });
+
+    it('keeps the cart and says why when the restaurant is closed', async () => {
+      await respond(pageOf([OLDER]));
+
+      button('Pedir de nuevo').click();
+      await fixture.whenStable();
+      await answer({ ...LA_CASONA, open: false });
+
+      expect(notice()).toContain('La Casona está cerrado ahora. Prueba más tarde.');
+      expect(TestBed.inject(CartStore).count()).toBe(0);
+    });
+
+    it('says when none of the products is available anymore', async () => {
+      await respond(pageOf([OLDER]));
+
+      button('Pedir de nuevo').click();
+      await fixture.whenStable();
+      await answer(LA_CASONA, menuWith(false));
+
+      expect(notice()).toContain('Ninguno de esos productos está disponible ahora.');
+      expect(TestBed.inject(CartStore).count()).toBe(0);
+    });
+
+    it('says the restaurant is gone when it cannot be found', async () => {
+      await respond(pageOf([OLDER]));
+
+      button('Pedir de nuevo').click();
+      await fixture.whenStable();
+      httpTesting
+        .expectOne(RESTAURANT_URL)
+        .flush(
+          { status: 404, code: 'restaurant.not_found' },
+          { status: 404, statusText: 'Not Found' },
+        );
+      expect(httpTesting.expectOne(MENU_URL).cancelled).toBe(true);
+      await fixture.whenStable();
+
+      expect(notice()).toContain('La Casona ya no está disponible.');
+    });
+  });
+
   describe('live', () => {
     const EVENTS_URL = '/api/v1/orders/events';
 

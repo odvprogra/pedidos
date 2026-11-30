@@ -25,7 +25,11 @@
         >
           Pedido #{{ details.order.id }}
         </h1>
-        <app-order-status-badge data-status [status]="details.order.status" />
+        <app-order-status-badge
+          data-status
+          [class.sr-only]="details.tracked"
+          [status]="details.order.status"
+        />
       </div>
       @if (details.tracked) {
         <app-order-progress class="mt-5" [status]="details.order.status" />
@@ -51,6 +55,15 @@
             <p class="font-extrabold">¡Tu pedido está listo!</p>
             <p class="mt-0.5 text-sm font-semibold wrap-anywhere text-ink">
               Retíralo en {{ details.order.restaurantName }} y págalo en el local.
+            </p>
+            <p class="mt-3 text-xs font-bold tracking-wide text-ink uppercase">
+              Muestra este número al retirar
+            </p>
+            <p
+              class="text-5xl leading-tight font-extrabold text-ink tabular-nums"
+              data-pickup-number
+            >
+              #{{ details.order.id }}
             </p>
           </div>
         </div>

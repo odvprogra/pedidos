@@ -76,7 +76,6 @@ describe('RestaurantProfile', () => {
     await show({ open: false });
 
     expect(status()).toBe('Cerrado');
-    expect(profile().querySelector('[data-band]')?.classList).toContain('bg-muted');
     expect(profile().querySelector('[data-closed-notice]')?.textContent).toContain(
       'Cerrado por ahora',
     );

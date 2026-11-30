@@ -164,7 +164,17 @@ describe('CartPage', () => {
       );
     });
 
+    it('offers to remove a product only when one unit is left', async () => {
+      await openAs(ANA);
+
+      const silpancho = page().querySelector('app-cart-line') as HTMLElement;
+      expect(silpancho.querySelector('[data-decrease]')?.textContent).toContain('Una unidad menos');
+      expect(text()).not.toContain('Quitar Silpancho');
+      expect(text()).toContain('Quitar Limonada del carrito');
+    });
+
     it('removes a product, says so and takes the focus to the next one', async () => {
+      cart.setQuantity(10, 1);
       await openAs(ANA);
 
       await click(button('Quitar Silpancho'));
@@ -173,7 +183,7 @@ describe('CartPage', () => {
       expect(textOf('[data-cart-announcement]')).toBe(
         'Quitaste Silpancho del carrito. Tienes 1 producto.',
       );
-      expect(document.activeElement).toBe(button('Quitar Limonada'));
+      expect(document.activeElement).toBe(page().querySelector('app-cart-line [data-increase]'));
     });
 
     it('takes the focus to the previous product when the last one is removed', async () => {
@@ -181,10 +191,11 @@ describe('CartPage', () => {
 
       await click(button('Quitar Limonada'));
 
-      expect(document.activeElement).toBe(button('Quitar Silpancho'));
+      expect(document.activeElement).toBe(page().querySelector('app-cart-line [data-increase]'));
     });
 
     it('shows the empty cart once the last product is removed', async () => {
+      cart.setQuantity(10, 1);
       await openAs(ANA);
 
       await click(button('Quitar Silpancho'));
@@ -194,6 +205,35 @@ describe('CartPage', () => {
       expect(textOf('[data-cart-announcement]')).toBe('Quitaste Limonada. Tu carrito quedó vacío.');
       expect(cart.restaurant()).toBeNull();
       expect(document.activeElement).toBe(page().querySelector('h1'));
+    });
+
+    it('ignores the second tap of a double tap on the trash', async () => {
+      await openAs(ANA);
+      const trash = button('Quitar Limonada');
+
+      trash.dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true }));
+      await fixture.whenStable();
+
+      expect(lines()).toEqual(['Silpancho', 'Limonada']);
+    });
+
+    it('shows the reason a confirmation failed inside the bar of the phone', async () => {
+      await openAs(ANA);
+
+      await click(button('Confirmar pedido'));
+      await failWith(422, 'order.product_unavailable');
+
+      expect(page().querySelector('[data-cart-bar] [role="alert"]')).toBeTruthy();
+    });
+
+    it('keeps the total and the way to confirm in a bar at the bottom of the phone', async () => {
+      await openAs(ANA);
+
+      const bar = textOf('[data-cart-bar]');
+      expect(bar).toContain('Confirmar pedido');
+      expect(bar).toContain('Total');
+      expect(bar).toContain('Bs 100,50');
+      expect(page().querySelectorAll('button[appButton]')).toHaveLength(1);
     });
 
     it('asks a visitor to log in and come back to the cart', async () => {
@@ -217,7 +257,7 @@ describe('CartPage', () => {
     it('lets an owner only empty the cart', async () => {
       await openAs(OWNER);
 
-      expect(button('Quitar Silpancho').getAttribute('aria-disabled')).toBe('true');
+      expect(button('Quitar Limonada').getAttribute('aria-disabled')).toBe('true');
       expect(text()).not.toContain('Agregar más productos');
 
       await click(button('Vaciar carrito'));
@@ -311,7 +351,7 @@ describe('CartPage', () => {
       await click(button('Confirmar pedido'));
       await failWith(422, 'order.product_unavailable');
 
-      await click(button('Quitar Silpancho'));
+      await click(button('Quitar Limonada'));
 
       expect(alert()).toBeNull();
     });

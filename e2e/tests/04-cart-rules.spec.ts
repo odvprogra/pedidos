@@ -14,7 +14,7 @@ async function fillCartAtNapoli(page: Page): Promise<void> {
   await logIn(page, await registerAccount('Tomás Arce', 'CUSTOMER'));
   await page.getByRole('link', { name: 'Pizzería Napoli, Abierto' }).click();
   await page.getByRole('button', { name: 'Agregar Pizza margarita al carrito' }).click();
-  await expect(page.getByText('1 en tu carrito')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Cantidad de Pizza margarita' })).toContainText('1');
   await page.goto(`/restaurantes/${ito.id}`);
   await page.getByRole('button', { name: 'Agregar Maki de salmón al carrito' }).click();
 }

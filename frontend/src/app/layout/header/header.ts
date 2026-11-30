@@ -66,7 +66,7 @@ export class Header {
   protected readonly cartCount = this.cart.count;
   protected readonly cartBadge = computed(() => countBadge(this.cartCount()));
   protected readonly cartLabel = computed(() =>
-    this.cartCount() > 0 ? `Carrito: ${describeUnits(this.cartCount())}` : 'Carrito',
+    this.cartCount() > 0 ? `Carrito, ${describeUnits(this.cartCount())}` : 'Carrito',
   );
   protected readonly roleLink = computed(() => {
     const account = this.account();
@@ -121,7 +121,9 @@ export class Header {
       return;
     }
     if (!this.onOwnerOrders(this.url().split(/[?#]/)[0])) {
-      this.announcer.announce(`Nuevo pedido. Tienes ${describePending(count)}.`);
+      const arrived = count - previous;
+      const news = arrived === 1 ? 'Nuevo pedido.' : `Llegaron ${arrived} pedidos nuevos.`;
+      this.announcer.announce(`${news} Tienes ${describePending(count)}.`);
     }
   }
 

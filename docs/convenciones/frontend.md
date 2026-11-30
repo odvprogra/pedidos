@@ -203,10 +203,25 @@ Selectores con prefijo `app-` en kebab-case. Las interfaces no llevan prefijo `I
 - Agregar algo que no se puede, como un producto agotado o de un restaurante cerrado, es un botón
   con `disabled`: el motivo ya está a la vista. Un paso de cantidad que llegó a su límite (1 o 99)
   usa `aria-disabled`, para no perder el foco mientras se toca.
+- La cantidad de un producto se cambia con `app-quantity-stepper` (`@shared/ui`), un grupo
+  "Cantidad de Silpancho" con "Una unidad menos" y "Una unidad más". Con `removable`, en 1 el "−"
+  se convierte en un tacho ("Quitar Silpancho del carrito"), así no hace falta otro botón para
+  quitar. En el menú, el "+" redondo de un producto se convierte en ese control cuando el producto
+  está en el carrito, y el foco pasa a su "+"; al quitarlo, el foco vuelve al "+" redondo. Con el
+  restaurante cerrado se puede bajar o quitar, pero no sumar.
 - Lo que cambia el carrito sin cambiar de pantalla (agregar, cambiar una cantidad, quitar) se anuncia
   en una región `aria-live="polite"` fija de la página ("Agregaste Silpancho al carrito. Tienes 3
-  productos."), no con un aviso visible. Al quitar una línea, el foco pasa al "Quitar" de la
-  siguiente, o al de la anterior si era la última; con el carrito vacío, al título.
+  productos."), no con un aviso visible. Al quitar una línea, el foco pasa al "+" de la siguiente,
+  o al de la anterior si era la última; con el carrito vacío, al título. El tacho ignora el segundo
+  toque de un doble toque, para no quitar dos cosas sin querer.
+- Un menú con dos categorías o más muestra sus categorías en chips fijos bajo el header
+  (`nav` "Categorías del menú"). Tocar un chip lleva la categoría arriba y le pasa el foco a su
+  título; el chip de la categoría que se está viendo lleva `aria-current="true"` y se actualiza al
+  desplazarse (`activeSection`), sin mover el foco. Al llegar al final de la página se marca la
+  última, y después de tocar un chip el seguimiento espera a que termine el desplazamiento. En escritorio, el pedido se ve al lado del menú
+  en `app-order-panel`, con sus líneas, el total y "Ver carrito".
+- En el carrito del celular, el total y "Confirmar pedido" (o "Ingresar para confirmar") van en una
+  barra fija abajo: es el mismo botón del resumen, que debajo de `lg` pasa a ser fijo.
 - Una barra fija abajo, como "Ver carrito" en el menú del celular, lleva `data-cart-bar`, que agranda
   el margen de scroll inferior para que no tape el elemento con el foco, y va al final del DOM para
   que el Tab la alcance después del contenido. Debajo de `md` se apoya sobre la barra de pestañas

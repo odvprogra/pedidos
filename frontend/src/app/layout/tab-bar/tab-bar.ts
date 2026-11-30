@@ -8,6 +8,7 @@ import { CartStore } from '@core/cart/cart-store';
 import { ORDERS_PATH } from '@core/orders/order-paths';
 import { PendingOrders } from '@core/orders/pending-orders';
 import { countBadge, describePending } from '@shared/utils/count-badge';
+import { describeUnits } from '@shared/utils/describe-units';
 
 export type TabIcon =
   | 'restaurants'
@@ -101,7 +102,7 @@ export class TabBar {
   protected hiddenDetail(tab: Tab): string {
     if (tab.counter === 'cart') {
       const count = this.cart.count();
-      return count === 0 ? '' : count === 1 ? ', 1 producto' : `, ${count} productos`;
+      return count === 0 ? '' : `, ${describeUnits(count)}`;
     }
     if (tab.counter === 'pending') {
       const count = this.pendingOrders.count() ?? 0;

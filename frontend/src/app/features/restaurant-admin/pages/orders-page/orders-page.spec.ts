@@ -935,6 +935,20 @@ describe('OrdersPage', () => {
       expect(titles()).toEqual(['Pedido #43']);
     });
 
+    it('loads the board only once when the owner asks for the news that could not load', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+      await hear(44, 'PLACED');
+      expectList(IN_PROGRESS).flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await stable();
+
+      button('Actualizar').click();
+      await stable();
+      await respond(pageOf([order(44, 'PLACED'), order(43, 'PLACED')]));
+
+      expect(titles()).toEqual(['Pedido #43', 'Pedido #44']);
+      httpTesting.expectNone(ACTIVE_URL);
+    });
+
     it('loads the board again when it reconnects', async () => {
       await respond(pageOf([order(43, 'PLACED')]));
       source().connect();

@@ -232,7 +232,7 @@ export class OrderListPage implements OnInit {
           this.announcer.announce(liveChangeMessage(changed));
         }
       },
-      error: () => (this.stale = true),
+      error: () => undefined,
     });
   }
 

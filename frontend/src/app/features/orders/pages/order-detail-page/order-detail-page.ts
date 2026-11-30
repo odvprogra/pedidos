@@ -198,6 +198,7 @@ export class OrderDetailPage {
     this.focusAfterRender(() => this.cancelButton());
     this.request = this.orderApi.cancel(order.id).subscribe({
       next: (cancelled) => {
+        this.quietRequest?.unsubscribe();
         this.cancelling.set(false);
         this.state.set({ status: 'ready', order: cancelled });
         this.notice.show('success', `Cancelaste el pedido #${cancelled.id}.`);
@@ -221,25 +222,18 @@ export class OrderDetailPage {
 
   private hear(change: OrderChange): void {
     const state = this.state();
-    if (state.status === 'loading') {
+    if (state.status !== 'ready') {
       this.stale ||= change.orderId === parseId(this.id());
       return;
     }
-    if (
-      state.status === 'ready' &&
-      state.order.id === change.orderId &&
-      state.order.status !== change.status
-    ) {
+    if (state.order.id === change.orderId && state.order.status !== change.status) {
       this.followUp();
     }
   }
 
   private followUp(): void {
     const state = this.state();
-    if (state.status !== 'ready') {
-      return;
-    }
-    if (this.cancelling()) {
+    if (state.status !== 'ready' || this.cancelling()) {
       this.stale = true;
       return;
     }
@@ -248,8 +242,12 @@ export class OrderDetailPage {
     this.quietRequest?.unsubscribe();
     this.quietRequest = this.orderApi.get(state.order.id).subscribe({
       next: (order) => {
+        if (this.cancelling()) {
+          this.stale = true;
+          return;
+        }
         const shown = this.state();
-        if (shown.status !== 'ready' || shown.order.id !== order.id || this.cancelling()) {
+        if (shown.status !== 'ready' || shown.order.id !== order.id) {
           return;
         }
         this.state.set({ status: 'ready', order });

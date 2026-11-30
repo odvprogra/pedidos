@@ -392,6 +392,7 @@ export class OrdersPage implements OnInit {
     this.request?.unsubscribe();
     this.quietRequest?.unsubscribe();
     this.requestedPage = page;
+    this.stale = false;
     this.retrying.set(retrying);
     this.loading.set(true);
     this.confirmation.close();

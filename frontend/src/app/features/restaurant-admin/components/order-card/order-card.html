@@ -3,97 +3,110 @@
   [class]="fresh() ? 'border-2 border-brand motion-safe:animate-arrive' : 'border border-line'"
   [attr.aria-labelledby]="headingId()"
 >
-  <header
-    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-canvas px-4 py-3 @md:px-5"
-  >
-    <div class="min-w-0">
+  <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 pt-3 @md:px-4">
+    <div class="flex min-w-0 flex-wrap items-center gap-2">
       <h3
         #heading
         tabindex="-1"
-        class="scroll-mt-44 text-lg font-extrabold outline-none"
+        class="scroll-mt-44 text-base font-extrabold outline-none lg:scroll-mt-3"
         [id]="headingId()"
       >
         Pedido #{{ order().id }}
       </h3>
-      <p class="text-sm text-muted">
-        <time class="whitespace-nowrap" [attr.datetime]="order().placedAt">{{ placedAt() }}</time>
-      </p>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
       @if (fresh()) {
         <app-badge tone="brand" size="sm" data-fresh>Nuevo</app-badge>
       }
-      <app-order-status-badge size="sm" data-status [status]="order().status" />
     </div>
+    <time
+      class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap"
+      data-wait
+      [class]="waitClasses()"
+      [attr.data-tone]="tone()"
+      [attr.datetime]="order().placedAt"
+    >
+      <svg
+        aria-hidden="true"
+        class="size-3.5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+      <span aria-hidden="true">{{ wait() }}</span>
+      <span class="sr-only">Llegó a las {{ arrivedAt() }}, {{ wait() }}</span>
+    </time>
   </header>
+  <p class="sr-only" data-status>{{ statusLabel() }}</p>
 
-  <ul role="list" class="divide-y divide-line">
-    @for (item of items(); track item.productId) {
-      <li class="flex items-start justify-between gap-4 px-4 py-2.5 @md:px-5" data-item>
-        <span class="min-w-0 wrap-anywhere">
-          <span class="font-bold">{{ item.quantity }} ×</span> {{ item.productName }}
-        </span>
-        <span class="shrink-0 font-semibold whitespace-nowrap">{{ item.subtotalLabel }}</span>
+  <ul role="list" class="grid gap-1 px-3 pt-2 @md:px-4">
+    @for (item of order().items; track item.productId) {
+      <li class="text-sm leading-snug wrap-anywhere" data-item>
+        <span class="font-extrabold tabular-nums">{{ item.quantity }} ×</span>
+        {{ item.productName }}
       </li>
     }
   </ul>
 
-  <div
-    class="flex flex-col gap-3 border-t border-line px-4 py-4 @md:flex-row @md:items-center @md:justify-between @md:px-5"
-  >
-    <p class="flex items-baseline justify-between gap-3 @md:justify-start">
-      <span class="text-sm font-semibold text-muted">Total</span>
-      <span class="text-lg font-extrabold whitespace-nowrap" data-total>{{ total() }}</span>
-    </p>
-    @if (actions().length > 0) {
-      <div class="flex flex-col gap-2 @md:flex-row @md:items-center">
-        @for (entry of actions(); track entry.action) {
-          @if (entry.action === 'reject') {
-            <button
-              #actionButton
-              #rejectButton
-              appSecondaryButton
-              type="button"
-              tone="danger"
-              size="lg"
-              [working]="working() === 'reject'"
-              [attr.aria-disabled]="unavailable()"
-              [attr.aria-expanded]="confirmingReject()"
-              [attr.aria-controls]="confirmingReject() ? confirmId() : null"
-              [attr.data-action]="entry.action"
-              (click)="run(entry.action, $event)"
-              (keydown.escape)="dismiss()"
-            >
-              @if (working() === entry.action) {
-                <app-spinner />
-                {{ entry.copy.working }}
-              } @else {
-                {{ entry.copy.label }}
-                <span class="sr-only">el pedido #{{ order().id }}</span>
-              }
-            </button>
-          } @else {
-            <button
-              #actionButton
-              appButton
-              type="button"
-              [attr.aria-disabled]="unavailable()"
-              [attr.data-action]="entry.action"
-              (click)="run(entry.action, $event)"
-            >
-              @if (working() === entry.action) {
-                <app-spinner />
-                {{ entry.copy.working }}
-              } @else {
-                {{ entry.copy.label }}
-                <span class="sr-only">el pedido #{{ order().id }}</span>
-              }
-            </button>
-          }
+  <p class="px-3 pt-2 text-sm text-muted @md:px-4" data-summary>
+    {{ units() }} ·
+    <span class="font-extrabold whitespace-nowrap text-ink" data-total>{{ total() }}</span>
+  </p>
+
+  @if (actions().length > 0) {
+    <div class="flex gap-2 p-3 @md:px-4">
+      @for (entry of actions(); track entry.action) {
+        @if (entry.action === 'reject') {
+          <button
+            #actionButton
+            #rejectButton
+            appSecondaryButton
+            type="button"
+            tone="danger"
+            [working]="working() === 'reject'"
+            [attr.aria-disabled]="unavailable()"
+            [attr.aria-expanded]="confirmingReject()"
+            [attr.aria-controls]="confirmingReject() ? confirmId() : null"
+            [attr.data-action]="entry.action"
+            (click)="run(entry.action, $event)"
+            (keydown.escape)="dismiss()"
+          >
+            @if (working() === entry.action) {
+              <app-spinner />
+              {{ entry.copy.working }}
+            } @else {
+              {{ entry.copy.label }}
+              <span class="sr-only">el pedido #{{ order().id }}</span>
+            }
+          </button>
+        } @else {
+          <button
+            #actionButton
+            appButton
+            type="button"
+            class="flex-1"
+            [attr.aria-disabled]="unavailable()"
+            [attr.data-action]="entry.action"
+            (click)="run(entry.action, $event)"
+          >
+            @if (working() === entry.action) {
+              <app-spinner />
+              {{ entry.copy.working }}
+            } @else {
+              {{ entry.copy.label }}
+              <span class="sr-only">el pedido #{{ order().id }}</span>
+            }
+          </button>
         }
-      </div>
-    }
-  </div>
+      }
+    </div>
+  } @else {
+    <div class="h-3" aria-hidden="true"></div>
+  }
 
   @if (confirmingReject()) {
     <app-confirm-panel

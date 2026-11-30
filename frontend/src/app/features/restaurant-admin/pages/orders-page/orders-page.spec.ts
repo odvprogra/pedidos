@@ -9,6 +9,9 @@ import { Page } from '@core/http/page';
 import { FakeEventSources } from '@core/live/fake-event-sources';
 import { INTERRUPTION_GRACE_MS } from '@core/live/live-connection';
 import { OPEN_EVENT_SOURCE } from '@core/live/server-events';
+import { NOW } from '@core/time/clock';
+import { FakeMediaQueryList } from '@shared/utils/fake-media-query-list';
+import { MATCH_MEDIA } from '@shared/utils/media-query';
 import { OrderStatus } from '@shared/utils/order-status';
 import { Announcer } from '@shared/ui/live-region/announcer';
 import { NewOrderChime } from '../../data-access/new-order-chime';
@@ -24,6 +27,7 @@ const ACTIVE_URL = `${ORDERS_URL}?status=PLACED&status=ACCEPTED&status=IN_PREPAR
 const TITLE = 'Pedidos del restaurante | Pedidos';
 const IN_PROGRESS = ['PLACED', 'ACCEPTED', 'IN_PREPARATION', 'READY'];
 const FINISHED = ['PICKED_UP', 'REJECTED', 'CANCELLED'];
+const NOW_AT = Date.parse('2026-11-08T15:25:00Z');
 
 class FakeChime {
   plays = 0;
@@ -68,14 +72,18 @@ describe('OrdersPage', () => {
   let httpTesting: HttpTestingController;
   let events: FakeEventSources;
   let chime: FakeChime;
+  let screen: FakeMediaQueryList;
 
   beforeEach(async () => {
     events = new FakeEventSources();
     chime = new FakeChime();
+    screen = new FakeMediaQueryList(true);
     TestBed.configureTestingModule({
       providers: [
         { provide: OPEN_EVENT_SOURCE, useValue: events.open },
         { provide: NewOrderChime, useValue: chime },
+        { provide: NOW, useValue: () => NOW_AT },
+        { provide: MATCH_MEDIA, useValue: () => screen.asList() },
         provideRouter([
           {
             path: 'mi-restaurante',
@@ -137,6 +145,10 @@ describe('OrdersPage', () => {
     return found as HTMLElement;
   }
 
+  function squeeze(value: string | null | undefined): string {
+    return (value ?? '').replace(/\s+/g, ' ').trim();
+  }
+
   function notice(): HTMLElement | null {
     return page().querySelector('app-sticky-notice');
   }
@@ -148,7 +160,7 @@ describe('OrdersPage', () => {
         candidate.params.get('page') === `${pageNumber}` &&
         JSON.stringify(candidate.params.getAll('status')) === JSON.stringify(statuses),
     );
-    expect(request.request.params.get('size')).toBe(statuses === IN_PROGRESS ? '100' : '20');
+    expect(request.request.params.get('size')).toBe(statuses === IN_PROGRESS ? '100' : '50');
     return request;
   }
 
@@ -227,6 +239,93 @@ describe('OrdersPage', () => {
         'Lista actualizada: 2 pedidos en curso.',
       );
       expect(document.activeElement).toBe(refresh);
+    });
+
+    it('shows how long each order has waited and warns about the late ones', async () => {
+      await respond(
+        pageOf([
+          order(41, 'PLACED', '2026-11-08T15:24:30Z'),
+          order(42, 'PLACED', '2026-11-08T15:13:00Z'),
+          order(43, 'ACCEPTED', '2026-11-08T15:00:00Z'),
+          order(44, 'READY', '2026-11-08T15:00:00Z'),
+        ]),
+      );
+
+      const wait = (id: number) => card(id).querySelector('[data-wait]');
+      expect(wait(41)?.textContent).toContain('Recién');
+      expect(wait(41)?.getAttribute('data-tone')).toBe('calm');
+      expect(wait(42)?.textContent).toContain('hace 12 min');
+      expect(wait(42)?.getAttribute('data-tone')).toBe('late');
+      expect(wait(43)?.textContent).toContain('hace 25 min');
+      expect(wait(43)?.getAttribute('data-tone')).toBe('overdue');
+      expect(wait(44)?.getAttribute('data-tone')).toBe('calm');
+    });
+
+    it('lists what to prepare without prices and closes with the units and the total', async () => {
+      const big = {
+        ...order(43, 'PLACED'),
+        total: 92,
+        items: [
+          { productId: 10, productName: 'Silpancho', unitPrice: 40, quantity: 2, subtotal: 80 },
+          { productId: 11, productName: 'Somó', unitPrice: 12, quantity: 1, subtotal: 12 },
+        ],
+      };
+      await respond(pageOf([big]));
+
+      const items = Array.from(card(43).querySelectorAll('[data-item]'), (item) =>
+        squeeze(item.textContent),
+      );
+      expect(items).toEqual(['2 × Silpancho', '1 × Somó']);
+      expect(squeeze(card(43).querySelector('[data-summary]')?.textContent)).toBe(
+        '3 productos · Bs 92,00',
+      );
+      expect(card(43).querySelector('[data-status]')?.textContent?.trim()).toBe('Pendiente');
+    });
+
+    it('shows the finished orders in rows with what they had, and a summary of today', async () => {
+      await showFinished(
+        pageOf([
+          { ...order(45, 'PICKED_UP', '2026-11-08T15:10:00Z'), total: 45.5 },
+          { ...order(44, 'REJECTED', '2026-11-08T15:05:00Z'), total: 80 },
+          { ...order(43, 'PICKED_UP', '2026-11-08T15:00:00Z'), total: 30.25 },
+          { ...order(42, 'PICKED_UP', '2026-11-07T15:00:00Z'), total: 100 },
+        ]),
+      );
+
+      expect(titles()).toEqual(['Pedido #45', 'Pedido #44', 'Pedido #43', 'Pedido #42']);
+      expect(card(45).querySelector('[data-items]')?.textContent?.trim()).toBe('2 × Silpancho');
+      expect(card(44).querySelector('[data-status]')?.textContent?.trim()).toBe('Rechazado');
+      expect(card(45).querySelectorAll('button')).toHaveLength(0);
+      const tiles = Array.from(
+        page().querySelectorAll('[data-today] dl > div'),
+        (tile) =>
+          `${squeeze(tile.querySelector('dt')?.textContent)} ${squeeze(tile.querySelector('dd')?.textContent)}`,
+      );
+      expect(tiles).toEqual(['Completados 2', 'Rechazados 1', 'Cancelados 0', 'Ventas Bs 75,75']);
+    });
+
+    it('says when no order finished today', async () => {
+      await showFinished(pageOf([order(42, 'PICKED_UP', '2026-11-07T15:00:00Z')]));
+
+      expect(page().querySelector('[data-today]')?.textContent).toContain(
+        'Hoy todavía no terminaste pedidos.',
+      );
+    });
+
+    it('warns that today may not fit in the page and leaves the summary out of the next ones', async () => {
+      const today = Array.from({ length: 50 }, (_, index) => order(200 - index, 'PICKED_UP'));
+      await showFinished(pageOf(today, 0, 60, 2));
+
+      expect(page().querySelector('[data-today]')?.textContent).toContain(
+        'El resumen cuenta los últimos 50 pedidos; hoy terminaste más.',
+      );
+
+      button('Siguiente').click();
+      await stable();
+      expectList(FINISHED, 1).flush(pageOf([order(20, 'PICKED_UP')], 1, 60, 2));
+      await stable();
+
+      expect(page().querySelector('[data-today]')).toBeNull();
     });
 
     it('counts the orders of the shown list', async () => {
@@ -503,6 +602,85 @@ describe('OrdersPage', () => {
       expect(TestBed.inject(Router).url).toBe('/mi-restaurante');
     });
   });
+  describe('on a narrow screen', () => {
+    function tab(status: OrderStatus): HTMLButtonElement {
+      const found = page().querySelector<HTMLButtonElement>(`[data-tab="${status}"]`);
+      if (!found) {
+        throw new Error(`No tab for ${status}`);
+      }
+      return found;
+    }
+
+    function shownColumns(): string[] {
+      return Array.from(page().querySelectorAll('[data-column]'))
+        .filter((column) => !column.classList.contains('hidden'))
+        .map((column) => column.querySelector('h2')?.firstChild?.textContent?.trim() ?? '');
+    }
+
+    beforeEach(() => screen.change(false));
+
+    it('shows one status at a time, the pending ones first, with the count of each', async () => {
+      await respond(
+        pageOf([order(43, 'PLACED'), order(44, 'PLACED'), order(45, 'IN_PREPARATION')]),
+      );
+
+      expect(shownColumns()).toEqual(['Pendientes']);
+      expect(tab('PLACED').getAttribute('aria-pressed')).toBe('true');
+      expect(squeeze(tab('PLACED').textContent)).toBe('2 Pendientes');
+
+      tab('IN_PREPARATION').click();
+      await stable();
+
+      expect(shownColumns()).toEqual(['En preparación']);
+      expect(tab('IN_PREPARATION').getAttribute('aria-pressed')).toBe('true');
+      expect(tab('PLACED').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('stays on the tab after a step and takes the focus to the next order there', async () => {
+      await respond(pageOf([order(43, 'PLACED'), order(44, 'PLACED')]));
+
+      button('Aceptar', card(43)).click();
+      await stable();
+      httpTesting.expectOne(`${ORDERS_URL}/43/accept`).flush(order(43, 'ACCEPTED'));
+      await stable();
+
+      expect(shownColumns()).toEqual(['Pendientes']);
+      expect(document.activeElement).toBe(button('Rechazar', card(44)));
+    });
+
+    it('takes the focus to the tab when its last order leaves', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+
+      button('Aceptar', card(43)).click();
+      await stable();
+      httpTesting.expectOne(`${ORDERS_URL}/43/accept`).flush(order(43, 'ACCEPTED'));
+      await stable();
+
+      expect(document.activeElement).toBe(tab('PLACED'));
+      expect(text()).toContain('Sin pedidos por aceptar.');
+    });
+
+    it('marks the pending tab when a new order arrives while another tab is open', async () => {
+      await respond(pageOf([order(42, 'ACCEPTED')]));
+      events.latest(EVENTS_URL).connect();
+      tab('ACCEPTED').click();
+      await stable();
+
+      events.latest(EVENTS_URL).emit('order', { orderId: 43, status: 'PLACED' });
+      await stable();
+      await respond(pageOf([order(43, 'PLACED'), order(42, 'ACCEPTED')]));
+
+      expect(shownColumns()).toEqual(['Aceptados']);
+      expect(tab('PLACED').querySelector('[data-fresh-dot]')).toBeTruthy();
+      expect(tab('PLACED').textContent).toContain('hay nuevos');
+
+      tab('PLACED').click();
+      await stable();
+
+      expect(tab('PLACED').querySelector('[data-fresh-dot]')).toBeNull();
+    });
+  });
+
   describe('live', () => {
     function source() {
       return events.latest(EVENTS_URL);

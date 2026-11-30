@@ -103,14 +103,23 @@ export function countOrdersIn(filter: OrderFilter, total: number): string {
 export interface BoardColumn {
   status: OrderStatus;
   heading: string;
+  tab: string;
+  empty: string;
   orders: Order[];
 }
 
-const BOARD_COLUMNS: { status: OrderStatus; heading: string }[] = [
-  { status: 'PLACED', heading: 'Pendientes' },
-  { status: 'ACCEPTED', heading: 'Aceptados' },
-  { status: 'IN_PREPARATION', heading: 'En preparación' },
-  { status: 'READY', heading: 'Listos' },
+const NOTHING_YET = 'Ninguno por ahora';
+
+const BOARD_COLUMNS: Omit<BoardColumn, 'orders'>[] = [
+  {
+    status: 'PLACED',
+    heading: 'Pendientes',
+    tab: 'Pendientes',
+    empty: 'Sin pedidos por aceptar. Te avisamos con un sonido cuando llegue uno.',
+  },
+  { status: 'ACCEPTED', heading: 'Aceptados', tab: 'Aceptados', empty: NOTHING_YET },
+  { status: 'IN_PREPARATION', heading: 'En preparación', tab: 'Preparando', empty: NOTHING_YET },
+  { status: 'READY', heading: 'Listos', tab: 'Listos', empty: NOTHING_YET },
 ];
 
 function oldestFirst(first: Order, second: Order): number {
@@ -139,4 +148,75 @@ export function newOrdersMessage(ids: number[], pending: number): string {
   }
   const count = pending === 1 ? 'Tienes 1 pendiente.' : `Tienes ${pending} pendientes.`;
   return `Llegaron ${ids.length} pedidos nuevos. ${count}`;
+}
+
+export type WaitTone = 'calm' | 'late' | 'overdue';
+
+const MINUTE_MS = 60_000;
+const LATE_AFTER_MINUTES = 10;
+const OVERDUE_AFTER_MINUTES = 20;
+
+export function minutesSince(instant: string, now: number): number {
+  return Math.max(0, Math.floor((now - Date.parse(instant)) / MINUTE_MS));
+}
+
+export function waitLabel(minutes: number): string {
+  if (minutes < 1) {
+    return 'Recién';
+  }
+  if (minutes < 60) {
+    return `hace ${minutes} min`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `hace ${hours} h` : `hace ${hours} h ${rest} min`;
+}
+
+export function waitTone(minutes: number, status: OrderStatus): WaitTone {
+  if (status === 'READY' || minutes < LATE_AFTER_MINUTES) {
+    return 'calm';
+  }
+  return minutes < OVERDUE_AFTER_MINUTES ? 'late' : 'overdue';
+}
+
+export function unitsOf(order: Order): number {
+  return order.items.reduce((units, item) => units + item.quantity, 0);
+}
+
+export function itemsSummary(order: Order): string {
+  return order.items.map((item) => `${item.quantity} × ${item.productName}`).join(', ');
+}
+
+export interface DaySummary {
+  completed: number;
+  rejected: number;
+  cancelled: number;
+  sales: number;
+  coversWholeDay: boolean;
+}
+
+function dayOf(instant: string | number, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(instant));
+}
+
+export function todaySummary(
+  page: { items: Order[]; totalPages: number },
+  now: number,
+  timeZone?: string,
+): DaySummary {
+  const today = dayOf(now, timeZone);
+  const finishedToday = page.items.filter((order) => dayOf(order.updatedAt, timeZone) === today);
+  const count = (status: OrderStatus) =>
+    finishedToday.filter((order) => order.status === status).length;
+  const salesInCents = finishedToday
+    .filter((order) => order.status === 'PICKED_UP')
+    .reduce((sum, order) => sum + Math.round(order.total * 100), 0);
+  const pageIsOnlyToday = finishedToday.length === page.items.length;
+  return {
+    completed: count('PICKED_UP'),
+    rejected: count('REJECTED'),
+    cancelled: count('CANCELLED'),
+    sales: salesInCents / 100,
+    coversWholeDay: !(pageIsOnlyToday && page.totalPages > 1),
+  };
 }

@@ -249,9 +249,9 @@ describe('RestaurantListPage', () => {
       searchBox().dispatchEvent(new Event('input'));
       await fixture.whenStable();
       httpTesting.expectNone((candidate) => candidate.params.has('q'));
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      const request = await vi.waitFor(() => filtered({ q: 'casona', page: '0' }), 3000);
 
-      filtered({ q: 'casona', page: '0' }).flush(pageOf([LA_CASONA]));
+      request.flush(pageOf([LA_CASONA]));
       await fixture.whenStable();
 
       expect(names()).toEqual(['La Casona']);

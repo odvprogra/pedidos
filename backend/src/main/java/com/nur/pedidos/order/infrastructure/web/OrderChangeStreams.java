@@ -56,8 +56,7 @@ class OrderChangeStreams {
     public void closeAll() {
         Stream.of(byRestaurant, byCustomer)
                 .flatMap(streams -> streams.values().stream())
-                .flatMap(Set::stream)
-                .forEach(SseEmitter::complete);
+                .forEach(emitters -> emitters.forEach(emitter -> close(emitters, emitter)));
     }
 
     private SseEmitter open(Map<Long, Set<SseEmitter>> streams, Long key) {
@@ -93,6 +92,14 @@ class OrderChangeStreams {
         try {
             emitter.send(event);
         } catch (IOException | IllegalStateException e) {
+            emitters.remove(emitter);
+        }
+    }
+
+    private void close(Set<SseEmitter> emitters, SseEmitter emitter) {
+        try {
+            emitter.complete();
+        } catch (IllegalStateException e) {
             emitters.remove(emitter);
         }
     }

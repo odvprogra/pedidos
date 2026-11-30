@@ -130,6 +130,13 @@ el pedido sin recargar, lo acepta y el cliente ve "Aceptado" sin recargar.
 
 ## 3. Datos de contacto en el pedido
 
+**Hecho (2026-11-29).** El cliente carga su teléfono en "Tu cuenta" o en el carrito, que lo guarda
+al confirmar. El pedido copia el nombre, el teléfono y la dirección del local
+(`V7__add_customer_contact_to_orders.sql`), acepta una nota de hasta 200 caracteres y el dueño
+rechaza con un motivo que el cliente ve. El tablero muestra a quién entregar cada pedido, con
+"Llamar", y el detalle ofrece "Cómo llegar". Lo que quedó afuera está en
+[pendientes.md](pendientes.md).
+
 **Hoy.** La tarjeta del dueño muestra número, hora, ítems y total, pero no quién lo pidió. En el
 mostrador, el local no puede confirmar a quién entrega ni llamar si un producto se agotó.
 

@@ -88,8 +88,6 @@ bloqueado (`opacity-70`, `cursor-not-allowed`).
 La auditoría de todas las pantallas se aplicó en las ramas `feat/tablero-del-dueno`,
 `feat/menu-y-carrito`, `feat/busqueda` y `feat/filtros-del-admin`. Quedaron afuera:
 
-- **"Cómo llegar" en el detalle del pedido.** El pedido no guarda la dirección del local; copiarla
-  al confirmar cambia el modelo de datos (regla 3).
 - **Miniaturas en el carrito.** Habría que guardar `imageUrl` en el carrito de `localStorage`, que
   está descrito en [modelo-de-datos.md](modelo-de-datos.md#el-carrito) (regla 3).
 - **Volver del menú a la lista con los mismos filtros.** "‹ Restaurantes" lleva a la lista sin
@@ -103,6 +101,20 @@ La auditoría de todas las pantallas se aplicó en las ramas `feat/tablero-del-d
 - **Buscar también en los productos.** La búsqueda pública mira el nombre del local; buscar platos
   cruza `restaurant` y `catalog` y necesita el módulo de lectura del punto 6 de
   [hacia-produccion.md](hacia-produccion.md).
+
+### Después de los datos de contacto (2026-11-29)
+
+El punto 3 de [hacia-produccion.md](hacia-produccion.md) dejó afuera:
+
+- **Verificar el teléfono.** Se valida el formato, pero no se manda un código por SMS como hacen
+  PedidosYa o Rappi: un número mal escrito llega igual al local.
+- **El teléfono en los pedidos terminados.** La interfaz lo muestra solo en el tablero "En curso",
+  pero la API lo sigue devolviendo en los pedidos terminados y en la lista del admin. Lo prolijo
+  sería que el backend lo quite una vez que el pedido termina.
+- **Notas por producto.** Hay una sola nota por pedido; "sin cebolla" no dice en cuál plato.
+- **"Cómo llegar" busca el texto de la dirección.** El local no guarda coordenadas, así que Google
+  Maps interpreta la dirección como puede ("Calle Sucre 245" existe en varias ciudades).
+- **Motivo "Otro" con texto libre.** La lista tiene tres motivos fijos.
 
 ### Otras
 

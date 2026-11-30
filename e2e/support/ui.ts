@@ -15,6 +15,7 @@ export async function logIn(page: Page, account: Credentials): Promise<void> {
 
 export async function findRestaurant(page: Page, name: string): Promise<void> {
   await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(name);
+  await page.waitForURL((url) => url.searchParams.get('q') === name);
 }
 
 export async function followOrder(customer: Page, orderId: number): Promise<void> {

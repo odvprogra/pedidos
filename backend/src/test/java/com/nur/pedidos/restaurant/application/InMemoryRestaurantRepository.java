@@ -3,11 +3,13 @@ package com.nur.pedidos.restaurant.application;
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
 import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
 import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantState;
 import com.nur.pedidos.restaurant.domain.port.RestaurantRepository;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -58,7 +60,7 @@ class InMemoryRestaurantRepository implements RestaurantRepository {
     public PageResult<Restaurant> findVisibleOpenFirst(RestaurantSearch search, int page, int size) {
         return pageOf(
                 restaurants.values().stream()
-                        .filter(search::matches)
+                        .filter(restaurant -> matches(search, restaurant))
                         .sorted(OPEN_FIRST)
                         .toList(),
                 page,
@@ -69,7 +71,7 @@ class InMemoryRestaurantRepository implements RestaurantRepository {
     public PageResult<Restaurant> findPageInRegistrationOrder(RestaurantModerationSearch search, int page, int size) {
         return pageOf(
                 restaurants.values().stream()
-                        .filter(search::matches)
+                        .filter(restaurant -> matches(search, restaurant))
                         .sorted(Comparator.comparing(Restaurant::getId))
                         .toList(),
                 page,
@@ -78,6 +80,29 @@ class InMemoryRestaurantRepository implements RestaurantRepository {
 
     int count() {
         return restaurants.size();
+    }
+
+    private static boolean matches(RestaurantSearch search, Restaurant restaurant) {
+        return restaurant.isVisible()
+                && (!search.onlyOpen() || restaurant.isOpen())
+                && (search.category() == null || search.category() == restaurant.getCategory())
+                && hasInItsName(restaurant, search.text());
+    }
+
+    private static boolean matches(RestaurantModerationSearch search, Restaurant restaurant) {
+        return (search.state() == null || search.state() == stateOf(restaurant))
+                && hasInItsName(restaurant, search.text());
+    }
+
+    private static RestaurantState stateOf(Restaurant restaurant) {
+        if (restaurant.isSuspended()) {
+            return RestaurantState.SUSPENDED;
+        }
+        return restaurant.isOpen() ? RestaurantState.OPEN : RestaurantState.CLOSED;
+    }
+
+    private static boolean hasInItsName(Restaurant restaurant, String text) {
+        return text == null || restaurant.getName().toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT));
     }
 
     private static PageResult<Restaurant> pageOf(List<Restaurant> matching, int page, int size) {

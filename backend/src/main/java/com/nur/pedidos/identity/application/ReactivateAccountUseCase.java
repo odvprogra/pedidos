@@ -15,8 +15,9 @@ public class ReactivateAccountUseCase {
 
     @Transactional
     public void execute(Long accountId) {
-        Account account =
-                accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
+        Account account = accountRepository
+                .findByIdForUpdate(accountId)
+                .orElseThrow(() -> new AccountNotFoundException(accountId));
         account.reactivate();
         accountRepository.save(account);
     }

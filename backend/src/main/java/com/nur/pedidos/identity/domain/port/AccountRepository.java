@@ -12,6 +12,8 @@ public interface AccountRepository {
 
     Optional<Account> findById(Long id);
 
+    Optional<Account> findByIdForUpdate(Long id);
+
     PageResult<Account> findPageInRegistrationOrder(AccountSearch search, int page, int size);
 
     Optional<Account> findByEmail(String email);

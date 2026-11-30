@@ -17,8 +17,9 @@ public class SuspendAccountUseCase {
 
     @Transactional
     public void execute(Long accountId) {
-        Account account =
-                accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
+        Account account = accountRepository
+                .findByIdForUpdate(accountId)
+                .orElseThrow(() -> new AccountNotFoundException(accountId));
         account.suspend();
         accountRepository.save(account);
         accountSessions.revokeAll(accountId);

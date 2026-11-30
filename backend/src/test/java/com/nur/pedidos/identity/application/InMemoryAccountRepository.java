@@ -38,6 +38,11 @@ class InMemoryAccountRepository implements AccountRepository {
     }
 
     @Override
+    public Optional<Account> findByIdForUpdate(Long id) {
+        return findById(id);
+    }
+
+    @Override
     public PageResult<Account> findPageInRegistrationOrder(AccountSearch search, int page, int size) {
         List<Account> matching = accounts.values().stream()
                 .filter(search::matches)

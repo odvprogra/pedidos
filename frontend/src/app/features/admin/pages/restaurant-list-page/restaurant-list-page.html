@@ -26,6 +26,37 @@
   }
 </app-page-header>
 
+<div class="mt-4 grid gap-3">
+  <app-search-field
+    fieldId="panel-restaurant-search"
+    label="Buscar restaurantes por nombre"
+    placeholder="Busca un restaurante"
+    [value]="filters().text"
+    [maxLength]="searchLimit"
+    (searched)="search($event)"
+  />
+  <div role="group" aria-label="Estado" class="flex flex-wrap gap-2 py-1" data-filters>
+    <button
+      appChip
+      type="button"
+      [attr.aria-pressed]="filters().state === null"
+      (click)="pickState(null)"
+    >
+      Todos los estados
+    </button>
+    @for (state of states; track state.value) {
+      <button
+        appChip
+        type="button"
+        [attr.aria-pressed]="filters().state === state.value"
+        (click)="pickState(state.value)"
+      >
+        {{ state.label }}
+      </button>
+    }
+  </div>
+</div>
+
 @for (shown of list.notice.shown(); track shown.id) {
   <app-sticky-notice class="mt-6" [tone]="shown.tone" (dismissed)="list.notice.clear()">
     {{ shown.message }}
@@ -41,7 +72,29 @@
     (retry)="list.retry()"
   />
 } @else if (list.result(); as result) {
-  @if (result.items.length === 0) {
+  @if (result.items.length === 0 && filtering()) {
+    <app-empty-state
+      class="mt-6 block"
+      heading="No encontramos restaurantes"
+      message="Prueba con otro nombre o quita los filtros."
+    >
+      <svg
+        emptyStateIcon
+        aria-hidden="true"
+        class="size-6"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <button appButton type="button" class="mt-1" (click)="clearFilters()">Quitar filtros</button>
+    </app-empty-state>
+  } @else if (result.items.length === 0) {
     <app-empty-state
       class="mt-6 block"
       heading="Todavía no hay restaurantes"

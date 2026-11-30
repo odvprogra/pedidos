@@ -17,6 +17,7 @@ import { Page } from '@core/http/page';
 import { toProblemDetails } from '@core/http/problem-details';
 import { Button } from '@shared/ui/button/button';
 import { Chip } from '@shared/ui/chip/chip';
+import { ToggleChip } from '@shared/ui/chip/toggle-chip';
 import { EmptyState } from '@shared/ui/empty-state/empty-state';
 import { Announce } from '@shared/ui/live-region/announce';
 import { Announcer } from '@shared/ui/live-region/announcer';
@@ -61,6 +62,7 @@ const PAGE_SIZE = 12;
     Button,
     Chip,
     SearchField,
+    ToggleChip,
     Skeleton,
   ],
   templateUrl: './restaurant-list-page.html',

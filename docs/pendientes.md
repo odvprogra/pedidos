@@ -83,6 +83,27 @@ Ninguna opacidad sobre el color de marca llega a 4,5:1 (con 0,9 da 4,37). La pro
 casos con un input `working` en el botón: trabajando (cursor de espera, sin sombra, sin opacidad) y
 bloqueado (`opacity-70`, `cursor-not-allowed`).
 
+### Después de la auditoría de UX (2026-11-28)
+
+La auditoría de todas las pantallas se aplicó en las ramas `feat/tablero-del-dueno`,
+`feat/menu-y-carrito`, `feat/busqueda` y `feat/filtros-del-admin`. Quedaron afuera:
+
+- **"Cómo llegar" en el detalle del pedido.** El pedido no guarda la dirección del local; copiarla
+  al confirmar cambia el modelo de datos (regla 3).
+- **Miniaturas en el carrito.** Habría que guardar `imageUrl` en el carrito de `localStorage`, que
+  está descrito en [modelo-de-datos.md](modelo-de-datos.md#el-carrito) (regla 3).
+- **Volver del menú a la lista con los mismos filtros.** "‹ Restaurantes" lleva a la lista sin
+  filtros; el botón atrás del navegador sí los conserva.
+- **El vacío equivocado por un instante.** Al quitar filtros, el vacío de "todavía no hay…" puede
+  verse hasta que llega la respuesta nueva. Se arregla eligiendo el texto según los filtros con que
+  se pidió el resultado que se ve.
+- **Dos conexiones en vivo en el tablero del dueño.** El contador de pendientes del header y el
+  tablero abren cada uno su `EventSource` al mismo canal. Con HTTP/2 no importa; con HTTP/1.1, tres
+  pestañas del dueño agotan las conexiones por servidor.
+- **Buscar también en los productos.** La búsqueda pública mira el nombre del local; buscar platos
+  cruza `restaurant` y `catalog` y necesita el módulo de lectura del punto 6 de
+  [hacia-produccion.md](hacia-produccion.md).
+
 ### Otras
 
 - Correr los E2E también en Firefox y WebKit.

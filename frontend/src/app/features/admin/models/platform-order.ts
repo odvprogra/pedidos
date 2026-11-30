@@ -1,5 +1,4 @@
 import { ProblemDetails } from '@core/http/problem-details';
-import { describeUnits } from '@shared/utils/describe-units';
 import { OrderStatus } from '@shared/utils/order-status';
 
 export interface PlatformOrderItem {
@@ -25,12 +24,8 @@ export function countPlatformOrders(total: number): string {
   return total === 1 ? '1 pedido' : `${total} pedidos`;
 }
 
-export function describeUnitsOf(order: PlatformOrder): string {
-  return describeUnits(order.items.reduce((units, item) => units + item.quantity, 0));
-}
-
 export function listItemsOf(order: PlatformOrder): string {
-  return order.items.map((item) => `${item.quantity} × ${item.productName}`).join(', ');
+  return order.items.map((item) => `${item.quantity}\u00a0×\u00a0${item.productName}`).join(', ');
 }
 
 const MESSAGES = new Map<string, string>([

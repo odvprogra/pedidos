@@ -13,6 +13,18 @@ export async function logIn(page: Page, account: Credentials): Promise<void> {
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
 }
 
+export async function findRestaurant(page: Page, name: string): Promise<void> {
+  await page.getByRole('searchbox', { name: 'Buscar por nombre' }).fill(name);
+}
+
+export async function followOrder(customer: Page, orderId: number): Promise<void> {
+  const connected = customer.waitForResponse((response) =>
+    response.url().endsWith('/api/v1/orders/events'),
+  );
+  await customer.goto(`/pedidos/${orderId}`);
+  await connected;
+}
+
 export function money(amount: string): RegExp {
   return new RegExp(`Bs\\s${amount.replace('.', '\\.')}`);
 }

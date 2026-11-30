@@ -1,34 +1,36 @@
-import { Page, expect, test } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { Restaurant, openRestaurant, registerAccount } from '../support/seed';
-import { logIn } from '../support/ui';
+import { findRestaurant, logIn } from '../support/ui';
 
-let napoli: Restaurant;
-let ito: Restaurant;
+interface TwoRestaurants {
+  napoli: Restaurant;
+  ito: Restaurant;
+}
 
-test.beforeAll(async () => {
-  napoli = await openRestaurant('Pizzería Napoli', [{ name: 'Pizza margarita', price: 70 }]);
-  ito = await openRestaurant('Sushi Ito', [{ name: 'Maki de salmón', price: 55 }]);
-});
-
-async function fillCartAtNapoli(page: Page): Promise<void> {
+async function mixTwoRestaurants(page: Page): Promise<TwoRestaurants> {
+  const napoli = await openRestaurant('Pizzería Napoli', [{ name: 'Pizza margarita', price: 70 }]);
+  const ito = await openRestaurant('Sushi Ito', [{ name: 'Maki de salmón', price: 55 }]);
   await logIn(page, await registerAccount('Tomás Arce', 'CUSTOMER'));
-  await page.getByRole('link', { name: 'Pizzería Napoli, Abierto' }).click();
+  await findRestaurant(page, napoli.name);
+  await page.getByRole('link', { name: `${napoli.name}, Abierto` }).click();
   await page.getByRole('button', { name: 'Agregar Pizza margarita al carrito' }).click();
   await expect(page.getByRole('group', { name: 'Cantidad de Pizza margarita' })).toContainText('1');
   await page.goto(`/restaurantes/${ito.id}`);
   await page.getByRole('button', { name: 'Agregar Maki de salmón al carrito' }).click();
+  return { napoli, ito };
 }
 
 test('E2E 04 · the cart asks before mixing products of two restaurants', async ({ page }) => {
-  await fillCartAtNapoli(page);
+  const { napoli } = await mixTwoRestaurants(page);
 
-  const question = page.getByRole('group', { name: '¿Vaciar tu carrito de Pizzería Napoli?' });
+  const question = page.getByRole('group', { name: `¿Vaciar tu carrito de ${napoli.name}?` });
   await expect(question).toBeVisible();
   await question.getByRole('button', { name: 'Mantener mi carrito' }).click();
   await expect(question).toHaveCount(0);
 
   await page.goto('/carrito');
-  await expect(page.getByRole('link', { name: 'Pizzería Napoli' })).toBeVisible();
+  await expect(page.getByRole('link', { name: napoli.name })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Pizza margarita' })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Maki de salmón' })).toHaveCount(0);
 });
@@ -36,13 +38,13 @@ test('E2E 04 · the cart asks before mixing products of two restaurants', async 
 test('E2E 04 · the cart starts again with the other restaurant when the customer agrees', async ({
   page,
 }) => {
-  await fillCartAtNapoli(page);
+  const { napoli, ito } = await mixTwoRestaurants(page);
 
-  const question = page.getByRole('group', { name: '¿Vaciar tu carrito de Pizzería Napoli?' });
+  const question = page.getByRole('group', { name: `¿Vaciar tu carrito de ${napoli.name}?` });
   await question.getByRole('button', { name: 'Vaciar y agregar' }).click();
 
   await page.goto('/carrito');
-  await expect(page.getByRole('link', { name: 'Sushi Ito' })).toBeVisible();
+  await expect(page.getByRole('link', { name: ito.name })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Maki de salmón' })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Pizza margarita' })).toHaveCount(0);
 });

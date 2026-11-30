@@ -1,18 +1,19 @@
-import { expect, test } from '@playwright/test';
 import { FRONTEND_URL } from '../support/environment';
+import { expect, test } from '../support/fixtures';
 import { openRestaurant, registerAccount } from '../support/seed';
-import { logIn, money } from '../support/ui';
+import { findRestaurant, logIn, money } from '../support/ui';
 
 test('E2E 01 · a customer places an order from the menu to the confirmation', async ({ page }) => {
-  await openRestaurant('La Casona', [
+  const restaurant = await openRestaurant('La Casona', [
     { name: 'Silpancho', price: 45 },
     { name: 'Limonada', price: 10.5 },
   ]);
   const customer = await registerAccount('Ana Rojas', 'CUSTOMER', { phone: null });
 
   await logIn(page, customer);
-  await page.getByRole('link', { name: 'La Casona, Abierto' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'La Casona' })).toBeVisible();
+  await findRestaurant(page, restaurant.name);
+  await page.getByRole('link', { name: `${restaurant.name}, Abierto` }).click();
+  await expect(page.getByRole('heading', { level: 1, name: restaurant.name })).toBeVisible();
 
   await page.getByRole('button', { name: 'Agregar Silpancho al carrito' }).click();
   await page.getByRole('button', { name: 'Agregar Limonada al carrito' }).click();
@@ -53,7 +54,7 @@ test('E2E 01 · the restaurants show their category, logo and status, and the me
   page,
 }) => {
   const logo = `${FRONTEND_URL}/favicon.ico`;
-  await openRestaurant(
+  const pollos = await openRestaurant(
     'Pollos Copacabana',
     [{ name: 'Cuarto de pollo', price: 35, imageUrl: logo }],
     {
@@ -61,22 +62,25 @@ test('E2E 01 · the restaurants show their category, logo and status, and the me
       imageUrl: logo,
     },
   );
-  await openRestaurant('Pizzería Roma', [{ name: 'Pizza napolitana', price: 60 }], {
+  const roma = await openRestaurant('Pizzería Roma', [{ name: 'Pizza napolitana', price: 60 }], {
     category: 'PIZZA',
     open: false,
   });
 
   await page.goto('/restaurantes');
 
-  const pollos = page.getByRole('link', { name: 'Pollos Copacabana, Abierto' });
-  await expect(pollos.locator('[data-category]')).toHaveText('Pollos');
-  await expect(pollos.locator('[data-logo] img')).toHaveAttribute('src', logo);
-  const roma = page.getByRole('link', { name: 'Pizzería Roma, Cerrado' });
-  await expect(roma.locator('[data-category]')).toHaveText('Pizzas');
-  await expect(roma.locator('[data-logo] img')).toHaveCount(0);
-  await expect(roma.locator('[data-initial]')).toContainText('P');
+  await findRestaurant(page, roma.name);
+  const romaLink = page.getByRole('link', { name: `${roma.name}, Cerrado` });
+  await expect(romaLink.locator('[data-category]')).toHaveText('Pizzas');
+  await expect(romaLink.locator('[data-logo] img')).toHaveCount(0);
+  await expect(romaLink.locator('[data-initial]')).toContainText('P');
 
-  await pollos.click();
+  await findRestaurant(page, pollos.name);
+  const pollosLink = page.getByRole('link', { name: `${pollos.name}, Abierto` });
+  await expect(pollosLink.locator('[data-category]')).toHaveText('Pollos');
+  await expect(pollosLink.locator('[data-logo] img')).toHaveAttribute('src', logo);
+
+  await pollosLink.click();
 
   await expect(page.locator('[data-category]')).toHaveText('Pollos');
   const product = page.getByRole('article', { name: 'Cuarto de pollo' });

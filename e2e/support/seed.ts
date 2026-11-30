@@ -28,8 +28,13 @@ interface Identified {
 }
 
 let accounts = 0;
+let apis: Api[] = [];
 
 export const CUSTOMER_PHONE = '71234567';
+
+function uniqueSuffix(): string {
+  return Date.now().toString(36).slice(-6);
+}
 
 export async function registerAccount(
   name: string,
@@ -40,6 +45,7 @@ export async function registerAccount(
   const email = `${name.split(' ')[0].toLowerCase()}.${Date.now()}.${accounts}@e2e.test`;
   const password = 'clave-e2e-2026';
   const api = await Api.start();
+  apis.push(api);
   await api.post('/api/v1/auth/register', { name, email, password, role });
   const phone = options.phone === undefined && role === 'CUSTOMER' ? CUSTOMER_PHONE : options.phone;
   if (phone) {
@@ -48,12 +54,19 @@ export async function registerAccount(
   return { name, email, password, api };
 }
 
+export async function closeApis(): Promise<void> {
+  const opened = apis;
+  apis = [];
+  await Promise.all(opened.map((api) => api.dispose()));
+}
+
 export async function openRestaurant(
-  name: string,
+  label: string,
   products: ProductSeed[],
   options: { open?: boolean; category?: string; imageUrl?: string } = {},
 ): Promise<Restaurant> {
-  const owner = await registerAccount(`Dueño de ${name}`, 'OWNER');
+  const name = `${label} ${uniqueSuffix()}`;
+  const owner = await registerAccount(`Dueño de ${label}`, 'OWNER');
   await owner.api.post('/api/v1/restaurants', {
     name,
     description: `La cocina de ${name}`,

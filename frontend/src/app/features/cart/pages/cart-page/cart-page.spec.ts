@@ -12,14 +12,33 @@ import { Order } from '../../models/order';
 import { CartPage } from './cart-page';
 
 const ORDERS_URL = '/api/v1/orders';
+const PHONE_URL = '/api/v1/auth/me/phone';
 const LA_CASONA: CartRestaurant = { id: 4, name: 'La Casona', address: 'Calle Sucre 245' };
-const ANA: Account = { id: 7, name: 'Ana Rojas', email: 'ana@correo.com', role: 'CUSTOMER' };
-const OWNER: Account = { id: 3, name: 'Luis Pérez', email: 'luis@correo.com', role: 'OWNER' };
+const ANA: Account = {
+  id: 7,
+  name: 'Ana Rojas',
+  email: 'ana@correo.com',
+  role: 'CUSTOMER',
+  phone: '71234567',
+};
+const ANA_WITHOUT_PHONE: Account = { ...ANA, phone: null };
+const OWNER: Account = {
+  id: 3,
+  name: 'Luis Pérez',
+  email: 'luis@correo.com',
+  role: 'OWNER',
+  phone: null,
+};
 const PLACED: Order = {
   id: 42,
   restaurantId: 4,
   restaurantName: 'La Casona',
+  restaurantAddress: 'Calle Sucre 245',
+  customerName: 'Ana Rojas',
+  customerPhone: '71234567',
+  note: null,
   status: 'PLACED',
+  rejectionReason: null,
   total: 110.5,
   placedAt: '2026-11-08T15:00:00Z',
   updatedAt: '2026-11-08T15:00:00Z',
@@ -111,6 +130,21 @@ describe('CartPage', () => {
 
   function alert(): HTMLElement | null {
     return page().querySelector('[role="alert"]');
+  }
+
+  function field(id: string): HTMLInputElement {
+    const found = page().querySelector<HTMLInputElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`No field ${id}`);
+    }
+    return found;
+  }
+
+  async function type(id: string, value: string): Promise<void> {
+    field(id).value = value;
+    field(id).dispatchEvent(new Event('input'));
+    field(id).dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
   }
 
   async function click(target: HTMLElement): Promise<void> {
@@ -244,6 +278,8 @@ describe('CartPage', () => {
       );
       expect(link('Crea una').getAttribute('href')).toBe('/registro?returnUrl=%2Fcarrito');
       expect(page().querySelector('button[appButton]')).toBeNull();
+      expect(page().querySelector('#cart-note')).toBeTruthy();
+      expect(page().querySelector('[data-cart-phone]')).toBeNull();
     });
 
     it('tells an owner that only customers place orders', async () => {
@@ -252,6 +288,8 @@ describe('CartPage', () => {
       expect(alert()?.textContent).toContain('Solo las cuentas de cliente pueden hacer pedidos');
       expect(text()).not.toContain('Confirmar pedido');
       expect(text()).not.toContain('Ingresar para confirmar');
+      expect(page().querySelector('#cart-note')).toBeNull();
+      expect(page().querySelector('[data-cart-phone]')).toBeNull();
     });
 
     it('lets an owner only empty the cart', async () => {
@@ -274,7 +312,7 @@ describe('CartPage', () => {
       await openAs(ANA);
     });
 
-    it('sends only the restaurant, the products and their quantities', async () => {
+    it('sends only the restaurant, the products, their quantities and the note', async () => {
       await click(button('Confirmar pedido'));
 
       const request = httpTesting.expectOne(ORDERS_URL);
@@ -285,8 +323,49 @@ describe('CartPage', () => {
           { productId: 10, quantity: 2 },
           { productId: 12, quantity: 1 },
         ],
+        note: null,
       });
       request.flush(PLACED);
+    });
+
+    it('keeps the note in the cart and sends it without surrounding spaces', async () => {
+      await type('cart-note', '  Sin cebolla ');
+
+      expect(cart.note()).toBe('  Sin cebolla ');
+      expect(localStorage.getItem('pedidos.cart')).toContain('Sin cebolla');
+      expect(textOf('[data-note-count]')).toBe('14/200');
+
+      await click(button('Confirmar pedido'));
+      const request = httpTesting.expectOne(ORDERS_URL);
+      expect(request.request.body.note).toBe('Sin cebolla');
+      request.flush({ ...PLACED, note: 'Sin cebolla' });
+      await fixture.whenStable();
+
+      expect(textOf('[data-order-note]')).toBe('Tu nota para el local: Sin cebolla');
+    });
+
+    it('shows the phone the restaurant will call and lets the customer keep it', async () => {
+      expect(textOf('[data-phone]')).toBe('7123 4567');
+
+      await click(button('Cambiar'));
+
+      expect(document.activeElement).toBe(field('cart-phone'));
+      expect(field('cart-phone').value).toBe('7123 4567');
+
+      field('cart-phone').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await fixture.whenStable();
+
+      expect(page().querySelector('#cart-phone')).toBeNull();
+      expect(document.activeElement).toBe(button('Cambiar'));
+    });
+
+    it('asks again for the phone when the order says the account has none', async () => {
+      await click(button('Confirmar pedido'));
+      await failWith(422, 'order.phone_required');
+
+      expect(alert()?.textContent).toContain('Agrega tu teléfono para confirmar el pedido.');
+      expect(field('cart-phone').value).toBe('');
+      expect(document.activeElement).toBe(field('cart-phone'));
     });
 
     it('shows that it is working and ignores a second tap', async () => {
@@ -308,6 +387,9 @@ describe('CartPage', () => {
       expect(textOf('h2')).toBe('Pedido #42');
       expect(textOf('[data-total]')).toBe('Bs 110,50');
       expect(text()).toContain('Retíralo en Calle Sucre 245');
+      expect(page().querySelector('a[data-directions]')?.getAttribute('href')).toBe(
+        'https://www.google.com/maps/search/?api=1&query=La%20Casona%2C%20Calle%20Sucre%20245',
+      );
       expect(cart.count()).toBe(0);
       expect(document.activeElement).toBe(page().querySelector('h1'));
       expect(TestBed.inject(Title).getTitle()).toBe('Pedido confirmado | Pedidos');
@@ -354,6 +436,75 @@ describe('CartPage', () => {
       await click(button('Quitar Limonada'));
 
       expect(alert()).toBeNull();
+    });
+  });
+
+  describe('a customer without a phone', () => {
+    beforeEach(async () => {
+      fillCart();
+      await openAs(ANA_WITHOUT_PHONE);
+    });
+
+    it('asks for the phone before placing the order', async () => {
+      expect(page().querySelector('[data-cart-phone] label')?.textContent?.trim()).toBe(
+        'Tu teléfono',
+      );
+
+      await click(button('Confirmar pedido'));
+
+      expect(textOf('#cart-phone-message')).toBe('Escribe tu teléfono para confirmar el pedido.');
+      expect(document.activeElement).toBe(field('cart-phone'));
+      httpTesting.expectNone(PHONE_URL);
+      httpTesting.expectNone(ORDERS_URL);
+    });
+
+    it('saves the phone in the account and then places the order', async () => {
+      await type('cart-phone', '7123-4567');
+      await click(button('Confirmar pedido'));
+
+      const saving = httpTesting.expectOne(PHONE_URL);
+      expect(saving.request.method).toBe('PUT');
+      expect(saving.request.body).toEqual({ phone: '7123-4567' });
+      httpTesting.expectNone(ORDERS_URL);
+      saving.flush({ ...ANA, phone: '71234567' });
+      await fixture.whenStable();
+      httpTesting.expectOne(ORDERS_URL).flush(PLACED);
+      await fixture.whenStable();
+
+      expect(session.account()?.phone).toBe('71234567');
+      expect(textOf('h1')).toBe('¡Pedido confirmado!');
+    });
+
+    it('places no order when the account refuses the phone', async () => {
+      await type('cart-phone', '71234567890');
+      await click(button('Confirmar pedido'));
+
+      httpTesting
+        .expectOne(PHONE_URL)
+        .flush(
+          { status: 422, detail: 'El teléfono no vale', code: 'identity.invalid_phone' },
+          { status: 422, statusText: 'Unprocessable Content' },
+        );
+      await fixture.whenStable();
+
+      expect(textOf('#cart-phone-message')).toBe(
+        'Escribe un teléfono de 7 a 15 dígitos, como 7123 4567.',
+      );
+      expect(document.activeElement).toBe(field('cart-phone'));
+      expect(button('Confirmar pedido').getAttribute('aria-disabled')).toBe('false');
+      httpTesting.expectNone(ORDERS_URL);
+    });
+
+    it('keeps the saved phone when the order fails afterwards', async () => {
+      await type('cart-phone', '71234567');
+      await click(button('Confirmar pedido'));
+      httpTesting.expectOne(PHONE_URL).flush(ANA);
+      await fixture.whenStable();
+      await failWith(422, 'order.restaurant_unavailable');
+
+      expect(page().querySelector('#cart-phone')).toBeNull();
+      expect(textOf('[data-phone]')).toBe('7123 4567');
+      expect(alert()?.textContent).toContain('La Casona no está recibiendo pedidos ahora.');
     });
   });
 });

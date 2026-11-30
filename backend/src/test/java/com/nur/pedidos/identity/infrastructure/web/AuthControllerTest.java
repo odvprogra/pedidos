@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 
+import com.nur.pedidos.identity.application.ChangePhoneUseCase;
 import com.nur.pedidos.identity.application.GetAccountUseCase;
 import com.nur.pedidos.identity.application.LogInCommand;
 import com.nur.pedidos.identity.application.LogInUseCase;
@@ -30,6 +31,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -43,6 +45,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 class AuthControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-11-04T15:00:00Z");
+    private static final String PHONE = "/api/v1/auth/me/phone";
     private static final String REGISTRATION = """
             {"name": "Ana Rojas", "email": "Ana@Correo.com", "password": "secreta123", "role": "CUSTOMER"}
             """;
@@ -61,6 +64,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private GetAccountUseCase getAccount;
+
+    @MockitoBean
+    private ChangePhoneUseCase changePhone;
 
     @Test
     void registersAnAccountAndStartsItsSession() {
@@ -289,7 +295,117 @@ class AuthControllerTest {
                 .satisfies(json -> {
                     assertThat(json).extractingPath("$.id").isEqualTo(7);
                     assertThat(json).extractingPath("$.role").isEqualTo(role.name());
+                    assertThat(json).extractingPath("$.phone").isNull();
                 });
+    }
+
+    @Test
+    void savesThePhoneOfTheCustomerInSession() {
+        Account withPhone = account(7L, Role.CUSTOMER);
+        withPhone.changePhone("+59171234567");
+        when(changePhone.execute(7L, "+591 712-34567")).thenReturn(withPhone);
+
+        var response = mvc.put()
+                .uri(PHONE)
+                .with(sessionOf("CUSTOMER", 7L))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phone\": \"+591 712-34567\"}");
+
+        assertThat(response).hasStatusOk().bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.id").isEqualTo(7);
+            assertThat(json).extractingPath("$.phone").isEqualTo("+59171234567");
+        });
+        verify(changePhone).execute(7L, "+591 712-34567");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"phone\": \"   \"}", "{\"phone\": \"1234567890123456789012345678901\"}"})
+    void rejectsAPhoneThatBreaksTheFormat(String body) {
+        var response = mvc.put()
+                .uri(PHONE)
+                .with(sessionOf("CUSTOMER", 7L))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+
+        assertThat(response).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().satisfies(json -> {
+            assertThat(json).extractingPath("$.code").isEqualTo("validation_failed");
+            assertThat(json).extractingPath("$.errors[0].field").isEqualTo("phone");
+        });
+        verifyNoInteractions(changePhone);
+    }
+
+    @Test
+    void answersAPhoneWithoutEnoughDigitsWithItsCode() {
+        when(changePhone.execute(7L, "123"))
+                .thenThrow(
+                        new DomainException("identity.invalid_phone", "El teléfono tiene que tener de 7 a 15 dígitos"));
+
+        var response = mvc.put()
+                .uri(PHONE)
+                .with(sessionOf("CUSTOMER", 7L))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phone\": \"123\"}");
+
+        assertThat(response)
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("identity.invalid_phone");
+    }
+
+    @Test
+    void rejectsAPhoneWithoutSession() {
+        var response = mvc.put()
+                .uri(PHONE)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phone\": \"71234567\"}");
+
+        assertThat(response)
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("unauthenticated");
+        verifyNoInteractions(changePhone);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = Role.class,
+            names = {"OWNER", "ADMIN"})
+    void onlyTheCustomerSavesAPhone(Role role) {
+        var response = mvc.put()
+                .uri(PHONE)
+                .with(sessionOf(role.name(), 3L))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phone\": \"71234567\"}");
+
+        assertThat(response)
+                .hasStatus(HttpStatus.FORBIDDEN)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("access_denied");
+        verifyNoInteractions(changePhone);
+    }
+
+    @Test
+    void rejectsAPhoneWithoutCsrfToken() {
+        var response = mvc.put()
+                .uri(PHONE)
+                .with(sessionOf("CUSTOMER", 7L))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"phone\": \"71234567\"}");
+
+        assertThat(response)
+                .hasStatus(HttpStatus.FORBIDDEN)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("csrf_invalid");
+        verifyNoInteractions(changePhone);
     }
 
     @Test
@@ -309,6 +425,6 @@ class AuthControllerTest {
     }
 
     private static Account account(Long id, Role role) {
-        return new Account(id, "Ana Rojas", "ana@correo.com", "{bcrypt}hash", role, false, NOW);
+        return new Account(id, "Ana Rojas", "ana@correo.com", "{bcrypt}hash", role, null, false, NOW);
     }
 }

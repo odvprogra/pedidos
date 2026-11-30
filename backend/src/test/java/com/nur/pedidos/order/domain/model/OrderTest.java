@@ -18,12 +18,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class OrderTest {
 
     private static final Instant NOW = Instant.parse("2026-11-08T15:00:00Z");
     private static final Instant LATER = Instant.parse("2026-11-08T15:20:00Z");
-    private static final RestaurantSnapshot LA_CASONA = new RestaurantSnapshot(4L, "La Casona");
+    private static final CustomerSnapshot ANA = new CustomerSnapshot(7L, "Ana Rojas", "71234567");
+    private static final RestaurantSnapshot LA_CASONA = new RestaurantSnapshot(4L, "La Casona", "Calle Sucre 245");
     private static final ProductSnapshot SILPANCHO =
             new ProductSnapshot(10L, "Silpancho", new BigDecimal("45.00"), true);
     private static final ProductSnapshot PIQUE_MACHO =
@@ -33,23 +36,52 @@ class OrderTest {
 
     @Test
     void placesAPendingOrderForTheCustomerAtTheRestaurant() {
-        Order order = Order.place(7L, LA_CASONA, lines(new OrderLine(10L, 1)), MENU, NOW);
+        Order order = Order.place(ANA, LA_CASONA, lines(new OrderLine(10L, 1)), MENU, null, NOW);
 
         assertThat(order)
                 .extracting(
                         Order::getId,
                         Order::getCustomerId,
                         Order::getRestaurantId,
-                        Order::getRestaurantName,
                         Order::getStatus,
+                        Order::getRejectionReason,
                         Order::getPlacedAt,
                         Order::getUpdatedAt)
-                .containsExactly(null, 7L, 4L, "La Casona", OrderStatus.PLACED, NOW, NOW);
+                .containsExactly(null, 7L, 4L, OrderStatus.PLACED, null, NOW, NOW);
+    }
+
+    @Test
+    void copiesTheContactOfTheCustomerAndWhereToPickItUp() {
+        Order order = Order.place(ANA, LA_CASONA, lines(new OrderLine(10L, 1)), MENU, null, NOW);
+
+        assertThat(order)
+                .extracting(
+                        Order::getCustomerName,
+                        Order::getCustomerPhone,
+                        Order::getRestaurantName,
+                        Order::getRestaurantAddress)
+                .containsExactly("Ana Rojas", "71234567", "La Casona", "Calle Sucre 245");
+    }
+
+    @Test
+    void keepsTheNoteForTheRestaurantWithoutSurroundingSpaces() {
+        Order order = Order.place(ANA, LA_CASONA, lines(new OrderLine(10L, 1)), MENU, "  Sin cebolla, por favor ", NOW);
+
+        assertThat(order.getNote()).isEqualTo("Sin cebolla, por favor");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   ", "\n"})
+    void leavesABlankNoteEmpty(String note) {
+        Order order = Order.place(ANA, LA_CASONA, lines(new OrderLine(10L, 1)), MENU, note, NOW);
+
+        assertThat(order.getNote()).isNull();
     }
 
     @Test
     void copiesTheNameAndThePriceOfEachProductInTheRequestedOrder() {
-        Order order = Order.place(7L, LA_CASONA, lines(new OrderLine(12L, 3), new OrderLine(10L, 2)), MENU, NOW);
+        Order order = Order.place(ANA, LA_CASONA, lines(new OrderLine(12L, 3), new OrderLine(10L, 2)), MENU, null, NOW);
 
         assertThat(order.getItems())
                 .extracting(
@@ -65,7 +97,7 @@ class OrderTest {
 
     @Test
     void calculatesTheTotalAsThePriceTimesTheQuantityOfEachProduct() {
-        Order order = Order.place(7L, LA_CASONA, lines(new OrderLine(10L, 2), new OrderLine(12L, 3)), MENU, NOW);
+        Order order = Order.place(ANA, LA_CASONA, lines(new OrderLine(10L, 2), new OrderLine(12L, 3)), MENU, null, NOW);
 
         assertThat(order.getItems())
                 .extracting(OrderItem::subtotal)
@@ -77,7 +109,7 @@ class OrderTest {
     void rejectsAProductThatIsNotOnTheMenuOfTheRestaurant() {
         OrderLines lines = lines(new OrderLine(10L, 1), new OrderLine(20L, 1));
 
-        assertThatThrownBy(() -> Order.place(7L, LA_CASONA, lines, MENU, NOW))
+        assertThatThrownBy(() -> Order.place(ANA, LA_CASONA, lines, MENU, null, NOW))
                 .isInstanceOf(DomainException.class)
                 .extracting("code")
                 .isEqualTo("order.product_unavailable");
@@ -87,7 +119,7 @@ class OrderTest {
     void rejectsASoldOutProduct() {
         OrderLines lines = lines(new OrderLine(10L, 1), new OrderLine(11L, 1));
 
-        assertThatThrownBy(() -> Order.place(7L, LA_CASONA, lines, MENU, NOW))
+        assertThatThrownBy(() -> Order.place(ANA, LA_CASONA, lines, MENU, null, NOW))
                 .isInstanceOf(DomainException.class)
                 .extracting("code")
                 .isEqualTo("order.product_unavailable");
@@ -114,12 +146,36 @@ class OrderTest {
                 .isInstanceOf(InvalidOrderTransitionException.class)
                 .extracting("code")
                 .isEqualTo("order.invalid_transition");
-        assertThat(order).extracting(Order::getStatus, Order::getUpdatedAt).containsExactly(from, NOW);
+        assertThat(order)
+                .extracting(Order::getStatus, Order::getUpdatedAt, Order::getRejectionReason)
+                .containsExactly(from, NOW, null);
+    }
+
+    @Test
+    void recordsWhyTheRestaurantRejectedIt() {
+        Order order = orderIn(OrderStatus.PLACED);
+
+        order.reject(RejectionReason.OUT_OF_STOCK, LATER);
+
+        assertThat(order)
+                .extracting(Order::getStatus, Order::getRejectionReason, Order::getUpdatedAt)
+                .containsExactly(OrderStatus.REJECTED, RejectionReason.OUT_OF_STOCK, LATER);
+    }
+
+    @Test
+    void refusesToRejectWithoutAReason() {
+        Order order = orderIn(OrderStatus.PLACED);
+
+        assertThatThrownBy(() -> order.reject(null, LATER))
+                .isInstanceOf(DomainException.class)
+                .extracting("code")
+                .isEqualTo("order.rejection_reason_required");
+        assertThat(order).extracting(Order::getStatus, Order::getUpdatedAt).containsExactly(OrderStatus.PLACED, NOW);
     }
 
     @Test
     void keepsTheItemsAndTheTotalWhenTheStatusChanges() {
-        Order order = Order.place(7L, LA_CASONA, lines(new OrderLine(10L, 2)), MENU, NOW);
+        Order order = Order.place(ANA, LA_CASONA, lines(new OrderLine(10L, 2)), MENU, null, NOW);
 
         order.accept(LATER);
 
@@ -167,9 +223,14 @@ class OrderTest {
         return new Order(
                 42L,
                 7L,
+                "Ana Rojas",
+                "71234567",
                 4L,
                 "La Casona",
+                "Calle Sucre 245",
+                null,
                 status,
+                null,
                 new BigDecimal("45.00"),
                 NOW,
                 NOW,
@@ -178,7 +239,7 @@ class OrderTest {
 
     enum Action {
         ACCEPT(Order::accept),
-        REJECT(Order::reject),
+        REJECT((order, now) -> order.reject(RejectionReason.TOO_BUSY, now)),
         CANCEL(Order::cancel),
         START_PREPARING(Order::startPreparing),
         MARK_READY(Order::markReady),

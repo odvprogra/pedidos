@@ -25,30 +25,40 @@ class PlaceOrderUseCaseTest {
     private static final Long LA_CASONA = 4L;
     private static final Long EL_FOGON = 5L;
     private static final Long CLOSED_RESTAURANT = 6L;
+    private static final Long ANA = 7L;
+    private static final Long CUSTOMER_WITHOUT_PHONE = 8L;
 
+    private final InMemoryCustomerDirectory customerDirectory = new InMemoryCustomerDirectory();
     private final InMemoryRestaurantDirectory restaurantDirectory = new InMemoryRestaurantDirectory();
     private final InMemoryProductCatalog productCatalog = new InMemoryProductCatalog();
     private final InMemoryOrderRepository orderRepository = new InMemoryOrderRepository();
     private final RecordingOrderChangePublisher orderChanges = new RecordingOrderChangePublisher();
     private final PlaceOrderUseCase placeOrder = new PlaceOrderUseCase(
-            restaurantDirectory, productCatalog, orderRepository, orderChanges, Clock.fixed(NOW, ZoneOffset.UTC));
+            customerDirectory,
+            restaurantDirectory,
+            productCatalog,
+            orderRepository,
+            orderChanges,
+            Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void openRestaurants() {
-        restaurantDirectory.takeOrders(LA_CASONA, "La Casona");
+        customerDirectory.register(ANA, "Ana Rojas", "71234567");
+        customerDirectory.register(CUSTOMER_WITHOUT_PHONE, "Luis Paz", null);
+        restaurantDirectory.takeOrders(LA_CASONA, "La Casona", "Calle Sucre 245");
         productCatalog.publish(
                 LA_CASONA,
                 new ProductSnapshot(10L, "Silpancho", new BigDecimal("45.00"), true),
                 new ProductSnapshot(11L, "Pique macho", new BigDecimal("60.00"), false),
                 new ProductSnapshot(12L, "Limonada", new BigDecimal("10.50"), true));
-        restaurantDirectory.takeOrders(EL_FOGON, "El Fogón");
+        restaurantDirectory.takeOrders(EL_FOGON, "El Fogón", "Av. Banzer 120");
         productCatalog.publish(EL_FOGON, new ProductSnapshot(20L, "Napolitana", new BigDecimal("70.00"), true));
     }
 
     @Test
     void savesTheOrderOfTheCustomerAtTheTimeOfTheClock() {
-        Order order = placeOrder.execute(
-                new PlaceOrderCommand(7L, LA_CASONA, List.of(new OrderLine(10L, 2), new OrderLine(12L, 1))));
+        Order order = placeOrder.execute(new PlaceOrderCommand(
+                ANA, LA_CASONA, List.of(new OrderLine(10L, 2), new OrderLine(12L, 1)), " Sin cebolla "));
 
         assertThat(orderRepository.all()).singleElement().satisfies(saved -> {
             assertThat(saved.getId()).isEqualTo(order.getId());
@@ -60,7 +70,14 @@ class PlaceOrderUseCaseTest {
                             Order::getStatus,
                             Order::getTotal,
                             Order::getPlacedAt)
-                    .containsExactly(7L, LA_CASONA, "La Casona", OrderStatus.PLACED, new BigDecimal("100.50"), NOW);
+                    .containsExactly(ANA, LA_CASONA, "La Casona", OrderStatus.PLACED, new BigDecimal("100.50"), NOW);
+            assertThat(saved)
+                    .extracting(
+                            Order::getCustomerName,
+                            Order::getCustomerPhone,
+                            Order::getRestaurantAddress,
+                            Order::getNote)
+                    .containsExactly("Ana Rojas", "71234567", "Calle Sucre 245", "Sin cebolla");
             assertThat(saved.getItems())
                     .extracting(OrderItem::productName, OrderItem::quantity)
                     .containsExactly(tuple("Silpancho", 2), tuple("Limonada", 1));
@@ -69,8 +86,21 @@ class PlaceOrderUseCaseTest {
     }
 
     @Test
+    void refusesACustomerWithoutAPhoneBeforeAskingForTheRestaurant() {
+        PlaceOrderCommand command =
+                new PlaceOrderCommand(CUSTOMER_WITHOUT_PHONE, CLOSED_RESTAURANT, List.of(new OrderLine(10L, 1)), null);
+
+        assertThatThrownBy(() -> placeOrder.execute(command))
+                .isInstanceOf(DomainException.class)
+                .extracting("code")
+                .isEqualTo("order.phone_required");
+        assertThat(orderRepository.all()).isEmpty();
+        assertThat(orderChanges.published()).isEmpty();
+    }
+
+    @Test
     void refusesARestaurantThatIsNotTakingOrders() {
-        PlaceOrderCommand command = new PlaceOrderCommand(7L, CLOSED_RESTAURANT, List.of(new OrderLine(10L, 1)));
+        PlaceOrderCommand command = new PlaceOrderCommand(ANA, CLOSED_RESTAURANT, List.of(new OrderLine(10L, 1)), null);
 
         assertThatThrownBy(() -> placeOrder.execute(command))
                 .isInstanceOf(RestaurantUnavailableException.class)
@@ -82,7 +112,7 @@ class PlaceOrderUseCaseTest {
     @Test
     void refusesAProductFromTheMenuOfAnotherRestaurant() {
         PlaceOrderCommand command =
-                new PlaceOrderCommand(7L, LA_CASONA, List.of(new OrderLine(10L, 1), new OrderLine(20L, 1)));
+                new PlaceOrderCommand(ANA, LA_CASONA, List.of(new OrderLine(10L, 1), new OrderLine(20L, 1)), null);
 
         assertThatThrownBy(() -> placeOrder.execute(command))
                 .isInstanceOf(DomainException.class)
@@ -94,15 +124,15 @@ class PlaceOrderUseCaseTest {
     @Test
     void refusesTheWholeOrderWhenOneProductIsSoldOut() {
         PlaceOrderCommand command =
-                new PlaceOrderCommand(7L, LA_CASONA, List.of(new OrderLine(10L, 1), new OrderLine(11L, 1)));
+                new PlaceOrderCommand(ANA, LA_CASONA, List.of(new OrderLine(10L, 1), new OrderLine(11L, 1)), null);
 
         assertThatThrownBy(() -> placeOrder.execute(command)).isInstanceOf(DomainException.class);
         assertThat(orderRepository.all()).isEmpty();
     }
 
     @Test
-    void checksTheItemsBeforeAskingForTheRestaurant() {
-        PlaceOrderCommand command = new PlaceOrderCommand(7L, CLOSED_RESTAURANT, List.of());
+    void checksTheItemsBeforeAskingForTheCustomerAndTheRestaurant() {
+        PlaceOrderCommand command = new PlaceOrderCommand(CUSTOMER_WITHOUT_PHONE, CLOSED_RESTAURANT, List.of(), null);
 
         assertThatThrownBy(() -> placeOrder.execute(command))
                 .isInstanceOf(DomainException.class)

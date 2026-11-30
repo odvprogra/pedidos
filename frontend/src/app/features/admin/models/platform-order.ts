@@ -13,6 +13,7 @@ export interface PlatformOrder {
   id: number;
   restaurantId: number;
   restaurantName: string;
+  customerName: string;
   status: OrderStatus;
   total: number;
   placedAt: string;

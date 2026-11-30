@@ -11,8 +11,20 @@ import { LogInPage } from './log-in-page';
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class BlankPage {}
 
-const ANA: Account = { id: 7, name: 'Ana Rojas', email: 'ana@correo.com', role: 'CUSTOMER' };
-const ADMIN: Account = { id: 1, name: 'Administrador', email: 'admin@pedidos.com', role: 'ADMIN' };
+const ANA: Account = {
+  id: 7,
+  name: 'Ana Rojas',
+  email: 'ana@correo.com',
+  role: 'CUSTOMER',
+  phone: null,
+};
+const ADMIN: Account = {
+  id: 1,
+  name: 'Administrador',
+  email: 'admin@pedidos.com',
+  role: 'ADMIN',
+  phone: null,
+};
 const LOGIN_URL = '/api/v1/auth/login';
 
 describe('LogInPage', () => {

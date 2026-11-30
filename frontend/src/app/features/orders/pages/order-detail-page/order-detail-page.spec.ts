@@ -16,7 +16,12 @@ const PENDING: Order = {
   id: 42,
   restaurantId: 4,
   restaurantName: 'La Casona',
+  restaurantAddress: 'Calle Sucre 245',
+  customerName: 'Ana Rojas',
+  customerPhone: '71234567',
+  note: null,
   status: 'PLACED',
+  rejectionReason: null,
   total: 100.5,
   placedAt: '2026-11-08T15:00:00Z',
   updatedAt: '2026-11-08T15:00:00Z',
@@ -149,15 +154,39 @@ describe('OrderDetailPage', () => {
     });
 
     it.each(['PLACED', 'ACCEPTED', 'IN_PREPARATION'] as const)(
-      'reminds that an order in %s is picked up and paid at the restaurant',
+      'reminds where an order in %s is picked up and how to get there',
       async (orderStatus) => {
         await openWith({ ...PENDING, status: orderStatus });
 
-        expect(page().querySelector('[data-pickup-note]')?.textContent?.trim()).toBe(
-          'Lo retiras en el local y lo pagas ahí.',
+        const pickup = page().querySelector('[data-pickup-note]');
+        expect(pickup?.textContent).toContain('Retíralo en Calle Sucre 245');
+        expect(pickup?.textContent).toContain('Lo pagas al retirarlo en el local.');
+        const directions = pickup?.querySelector<HTMLAnchorElement>('a[data-directions]');
+        expect(directions?.getAttribute('href')).toBe(
+          'https://www.google.com/maps/search/?api=1&query=La%20Casona%2C%20Calle%20Sucre%20245',
         );
+        expect(directions?.getAttribute('target')).toBe('_blank');
+        expect(directions?.getAttribute('rel')).toContain('noopener');
+        expect(directions?.textContent).toContain('(se abre en otra pestaña)');
       },
     );
+
+    it.each(['PICKED_UP', 'REJECTED', 'CANCELLED'] as const)(
+      'stops offering directions once the order is %s',
+      async (orderStatus) => {
+        await openWith({ ...PENDING, status: orderStatus });
+
+        expect(page().querySelector('[data-directions]')).toBeNull();
+      },
+    );
+
+    it('shows the note the customer left for the restaurant', async () => {
+      await openWith({ ...PENDING, note: 'Sin cebolla' });
+
+      expect(
+        page().querySelector('[data-order-note]')?.textContent?.replace(/\s+/g, ' '),
+      ).toContain('Tu nota para el local: Sin cebolla');
+    });
 
     it.each(['READY', 'PICKED_UP', 'REJECTED', 'CANCELLED'] as const)(
       'leaves the pickup reminder out of an order in %s',
@@ -302,7 +331,7 @@ describe('OrderDetailPage', () => {
       await fixture.whenStable();
 
       requireButton('Mantener pedido').dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape' }),
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
       );
       await fixture.whenStable();
 
@@ -486,6 +515,14 @@ describe('OrderDetailPage', () => {
         page().querySelector('[data-ready-panel]')?.textContent?.replace(/\s+/g, ' '),
       ).toContain('¡Tu pedido está listo! Retíralo en La Casona y págalo en el local.');
       expect(page().querySelector('[data-pickup-number]')?.textContent?.trim()).toBe('#42');
+      expect(
+        page().querySelector('[data-ready-panel] [data-pickup-address]')?.textContent?.trim(),
+      ).toBe('Dirección: Calle Sucre 245');
+      expect(
+        page().querySelector('[data-ready-panel] a[data-directions]')?.getAttribute('href'),
+      ).toBe(
+        'https://www.google.com/maps/search/?api=1&query=La%20Casona%2C%20Calle%20Sucre%20245',
+      );
       expect(page().querySelector('[data-status]')?.classList).toContain('sr-only');
       expect(page().querySelector('[data-hint]')).toBeNull();
       expect(announced()).toEqual(['¡Tu pedido #42 está listo! Retíralo en La Casona.']);
@@ -496,12 +533,25 @@ describe('OrderDetailPage', () => {
       await openWith(PENDING);
 
       await hear(42, 'REJECTED');
-      await followUpWith({ ...PENDING, status: 'REJECTED' });
+      await followUpWith({ ...PENDING, status: 'REJECTED', rejectionReason: 'TOO_BUSY' });
 
       const panel = page().querySelector('[data-rejected-panel]');
       expect(panel?.textContent).toContain('La Casona no pudo tomar tu pedido');
+      expect(
+        panel?.querySelector('[data-rejection-reason]')?.textContent?.replace(/\s+/g, ' ').trim(),
+      ).toBe('Motivo: Hay demasiados pedidos.');
+      expect(announced()).toEqual([
+        'La Casona no pudo tomar tu pedido #42. Hay demasiados pedidos.',
+      ]);
       expect(panel?.querySelector('a')?.getAttribute('href')).toBe('/restaurantes');
       expect(page().querySelector('ol[aria-label="Progreso del pedido"]')).toBeNull();
+    });
+
+    it('leaves the reason out of an order rejected before there were reasons', async () => {
+      await openWith({ ...PENDING, status: 'REJECTED' });
+
+      expect(page().querySelector('[data-rejected-panel]')).toBeTruthy();
+      expect(page().querySelector('[data-rejection-reason]')).toBeNull();
     });
 
     it('closes the question to cancel when the restaurant accepts meanwhile', async () => {

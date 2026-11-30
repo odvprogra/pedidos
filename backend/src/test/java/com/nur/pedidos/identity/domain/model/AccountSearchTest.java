@@ -38,6 +38,6 @@ class AccountSearchTest {
     }
 
     private static Account account(String name, String email, Role role, boolean suspended) {
-        return new Account(1L, name, email, "hash", role, suspended, NOW);
+        return new Account(1L, name, email, "hash", role, null, suspended, NOW);
     }
 }

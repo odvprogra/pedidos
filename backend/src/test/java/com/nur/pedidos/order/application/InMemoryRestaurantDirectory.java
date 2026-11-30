@@ -10,11 +10,11 @@ import java.util.Optional;
 
 class InMemoryRestaurantDirectory implements RestaurantDirectory {
 
-    private final Map<Long, String> namesOfRestaurantsTakingOrders = new HashMap<>();
+    private final Map<Long, RestaurantSnapshot> restaurantsTakingOrders = new HashMap<>();
     private final Map<Long, Long> restaurantIdsByOwner = new HashMap<>();
 
-    void takeOrders(Long restaurantId, String name) {
-        namesOfRestaurantsTakingOrders.put(restaurantId, name);
+    void takeOrders(Long restaurantId, String name, String address) {
+        restaurantsTakingOrders.put(restaurantId, new RestaurantSnapshot(restaurantId, name, address));
     }
 
     void register(Long ownerId, Long restaurantId) {
@@ -23,8 +23,7 @@ class InMemoryRestaurantDirectory implements RestaurantDirectory {
 
     @Override
     public RestaurantSnapshot restaurantTakingOrders(Long restaurantId) {
-        return Optional.ofNullable(namesOfRestaurantsTakingOrders.get(restaurantId))
-                .map(name -> new RestaurantSnapshot(restaurantId, name))
+        return Optional.ofNullable(restaurantsTakingOrders.get(restaurantId))
                 .orElseThrow(RestaurantUnavailableException::new);
     }
 

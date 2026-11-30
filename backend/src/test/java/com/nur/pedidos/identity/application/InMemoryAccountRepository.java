@@ -25,6 +25,7 @@ class InMemoryAccountRepository implements AccountRepository {
                 account.getEmail(),
                 account.getPasswordHash(),
                 account.getRole(),
+                account.getPhone(),
                 account.isSuspended(),
                 account.getCreatedAt());
         accounts.put(id, saved);

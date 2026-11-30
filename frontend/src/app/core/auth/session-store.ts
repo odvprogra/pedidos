@@ -41,6 +41,10 @@ export class SessionStore {
     this.state.set({ status: 'anonymous' });
   }
 
+  changePhone(phone: string): Observable<Account> {
+    return this.sessionApi.changePhone(phone).pipe(tap((account) => this.signIn(account)));
+  }
+
   logOut(): Observable<void> {
     return this.sessionApi.logOut().pipe(
       catchError((error: unknown) =>

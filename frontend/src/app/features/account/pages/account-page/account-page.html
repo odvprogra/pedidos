@@ -2,24 +2,102 @@
   <app-page-header
     eyebrow="Cuenta"
     heading="Tu cuenta"
-    subtitle="Tus datos de ingreso y la salida de la app."
+    subtitle="Tus datos y la salida de la app."
   />
 
+  @for (shown of notice.shown(); track shown.id) {
+    <app-sticky-notice class="mt-4" [tone]="shown.tone" (dismissed)="notice.clear()">
+      {{ shown.message }}
+    </app-sticky-notice>
+  }
+
   @if (account(); as account) {
-    <div
-      class="mt-5 flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm"
-    >
-      <span
-        aria-hidden="true"
-        class="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-ink"
-      >
-        {{ initial() }}
-      </span>
-      <div class="min-w-0">
-        <p class="text-lg font-extrabold wrap-anywhere" data-account-name>{{ account.name }}</p>
-        <p class="text-sm wrap-anywhere text-muted">{{ account.email }}</p>
-        <p class="mt-1 text-sm font-bold text-brand-strong" data-account-role>{{ roleLabel() }}</p>
+    <div class="mt-5 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+      <div class="flex items-center gap-4 p-5">
+        <span
+          aria-hidden="true"
+          class="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-ink"
+        >
+          {{ initial() }}
+        </span>
+        <div class="min-w-0">
+          <p class="text-lg font-extrabold wrap-anywhere" data-account-name>{{ account.name }}</p>
+          <p class="text-sm wrap-anywhere text-muted">{{ account.email }}</p>
+          <p class="mt-1 text-sm font-bold text-brand-strong" data-account-role>
+            {{ roleLabel() }}
+          </p>
+        </div>
       </div>
+
+      @if (isCustomer()) {
+        <div class="border-t border-line px-5 py-4" data-phone-row>
+          @if (editingPhone()) {
+            @let phoneError = phoneMessage();
+            <form class="grid gap-3" novalidate [formGroup]="phoneForm" (ngSubmit)="savePhone()">
+              <app-form-field
+                label="Teléfono"
+                fieldId="phone"
+                hint="El local te llama a este número si hay algo con tu pedido."
+                [error]="phoneError"
+              >
+                <input
+                  appTextInput
+                  id="phone"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="7123 4567"
+                  [maxlength]="phoneLimit"
+                  formControlName="phone"
+                  [readonly]="savingPhone()"
+                  aria-required="true"
+                  [attr.aria-invalid]="phoneError !== null"
+                  (keydown.escape)="cancelPhone()"
+                />
+              </app-form-field>
+              @if (phoneFailure(); as failure) {
+                <app-alert>{{ failure }}</app-alert>
+              }
+              <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <button
+                  appSecondaryButton
+                  type="button"
+                  [attr.aria-disabled]="savingPhone()"
+                  (click)="cancelPhone()"
+                >
+                  Cancelar
+                </button>
+                <button appButton type="submit" [attr.aria-disabled]="savingPhone()">
+                  @if (savingPhone()) {
+                    <app-spinner />
+                    Guardando…
+                  } @else {
+                    Guardar teléfono
+                  }
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-muted">Teléfono</p>
+                @if (phone(); as phone) {
+                  <p class="font-bold" data-phone>{{ phone }}</p>
+                } @else {
+                  <p class="text-muted" data-phone>Todavía no lo agregaste</p>
+                  <p class="mt-0.5 text-sm text-muted">
+                    Lo necesitas para hacer pedidos. El local te llama si hay algo con tu pedido.
+                  </p>
+                }
+              </div>
+              <button #phoneButton appSecondaryButton type="button" (click)="editPhone()">
+                {{ phone() ? 'Cambiar' : 'Agregar' }}
+                <span class="sr-only"> teléfono</span>
+              </button>
+            </div>
+          }
+        </div>
+      }
     </div>
   }
 

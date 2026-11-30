@@ -4,6 +4,7 @@ import com.nur.pedidos.order.domain.exception.OrderNotFoundException;
 import com.nur.pedidos.order.domain.exception.OrderNotOwnerException;
 import com.nur.pedidos.order.domain.model.Order;
 import com.nur.pedidos.order.domain.model.OrderChange;
+import com.nur.pedidos.order.domain.model.RejectionReason;
 import com.nur.pedidos.order.domain.port.OrderChangePublisher;
 import com.nur.pedidos.order.domain.port.OrderRepository;
 import com.nur.pedidos.order.domain.port.RestaurantDirectory;
@@ -22,13 +23,13 @@ public class RejectOrderUseCase {
     private final Clock clock;
 
     @Transactional
-    public Order execute(Long ownerId, Long orderId) {
+    public Order execute(Long ownerId, Long orderId, RejectionReason reason) {
         Long restaurantId = restaurantDirectory.restaurantIdOf(ownerId);
         Order order = orderRepository.findByIdForUpdate(orderId).orElseThrow(OrderNotFoundException::new);
         if (!order.belongsTo(restaurantId)) {
             throw new OrderNotOwnerException();
         }
-        order.reject(clock.instant());
+        order.reject(reason, clock.instant());
         Order saved = orderRepository.save(order);
         orderChangePublisher.publish(OrderChange.of(saved));
         return saved;

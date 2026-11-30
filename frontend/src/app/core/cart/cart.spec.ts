@@ -7,6 +7,7 @@ import {
   estimatedSubtotal,
   lineSubtotal,
   parseCart,
+  withNote,
   startCart,
   withQuantity,
   withoutProduct,
@@ -25,6 +26,7 @@ function cartWith(...items: [number, string, number, number][]): Cart {
       price,
       quantity,
     })),
+    note: '',
   };
 }
 
@@ -93,6 +95,11 @@ describe('cart', () => {
     expect(lineSubtotal({ productId: 10, name: 'Café', price: 0.1, quantity: 3 })).toBe(0.3);
   });
 
+  it('keeps the note for the restaurant up to 200 characters', () => {
+    expect(withNote(cartWith([10, 'Silpancho', 45, 1]), 'Sin cebolla').note).toBe('Sin cebolla');
+    expect(withNote(cartWith([10, 'Silpancho', 45, 1]), 'a'.repeat(250)).note).toHaveLength(200);
+  });
+
   describe('parseCart', () => {
     it('accepts a stored cart', () => {
       const cart = cartWith([10, 'Silpancho', 45, 2]);
@@ -139,6 +146,18 @@ describe('cart', () => {
       ],
     ])('rejects %s', (_case, value) => {
       expect(parseCart(value)).toBeNull();
+    });
+
+    it('reads a cart saved before it had a note as one without a note', () => {
+      const saved = { restaurant: LA_CASONA, items: cartWith([10, 'Silpancho', 45, 1]).items };
+
+      expect(parseCart(saved)?.note).toBe('');
+    });
+
+    it('keeps the saved note', () => {
+      const saved = withNote(cartWith([10, 'Silpancho', 45, 1]), 'Sin cebolla');
+
+      expect(parseCart(JSON.parse(JSON.stringify(saved)))?.note).toBe('Sin cebolla');
     });
   });
 });

@@ -1,4 +1,5 @@
 import { OrderStatus } from '@shared/utils/order-status';
+import { RejectionReason } from '@shared/utils/rejection-reason';
 
 export interface OrderItem {
   productId: number;
@@ -12,7 +13,12 @@ export interface Order {
   id: number;
   restaurantId: number;
   restaurantName: string;
+  restaurantAddress: string;
+  customerName: string;
+  customerPhone: string | null;
+  note: string | null;
   status: OrderStatus;
+  rejectionReason: RejectionReason | null;
   total: number;
   placedAt: string;
   updatedAt: string;

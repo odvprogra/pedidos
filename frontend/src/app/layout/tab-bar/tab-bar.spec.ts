@@ -22,7 +22,7 @@ class Shell {}
 const COUNT_URL = '/api/v1/restaurants/mine/orders?status=PLACED&page=0&size=1';
 
 function accountOf(role: Role): Account {
-  return { id: 1, name: 'Ana Rojas', email: 'ana@correo.com', role };
+  return { id: 1, name: 'Ana Rojas', email: 'ana@correo.com', role, phone: null };
 }
 
 describe('TabBar', () => {

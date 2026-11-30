@@ -605,8 +605,14 @@ describe('RestaurantMenuPage', () => {
     });
 
     it.each([
-      ['an owner', { id: 3, name: 'Luis Pérez', email: 'luis@correo.com', role: 'OWNER' }],
-      ['an admin', { id: 1, name: 'Administrador', email: 'admin@pedidos.com', role: 'ADMIN' }],
+      [
+        'an owner',
+        { id: 3, name: 'Luis Pérez', email: 'luis@correo.com', role: 'OWNER', phone: null },
+      ],
+      [
+        'an admin',
+        { id: 1, name: 'Administrador', email: 'admin@pedidos.com', role: 'ADMIN', phone: null },
+      ],
     ] as const)('does not offer the cart to %s', async (_case, account) => {
       TestBed.inject(SessionStore).signIn(account);
       await open('4');

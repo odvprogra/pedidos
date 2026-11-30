@@ -127,6 +127,13 @@ no se traduce, porque para el dueño "todavía no registraste tu restaurante" es
 responde `order.not_owner`. No mira si el restaurante está abierto: los pedidos en curso se terminan
 igual.
 
+El tercer puerto de `order` es `CustomerDirectory.customerOf(customerId)`, que trae el nombre y el
+teléfono que el pedido copia al confirmar. Lo implementa `CustomerDirectoryAdapter`, en
+`order/infrastructure/identity`, con `GetAccountUseCase`, y devuelve un `CustomerSnapshot`. El
+snapshot no se arma sin teléfono (`order.phone_required`), así que la regla vive en el dominio de
+`order` y se revisa antes de consultar el restaurante. `identity` no depende de nadie, así que la
+dependencia nueva no arma un ciclo.
+
 Los adaptadores son beans de Spring, y el nombre del bean sale del de la clase. Por eso el de `order`
 se llama `OrderRestaurantDirectoryAdapter` y no `RestaurantDirectoryAdapter`, que ya usa `catalog`.
 

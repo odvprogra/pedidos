@@ -1,4 +1,5 @@
 export const MAX_QUANTITY = 99;
+export const MAX_NOTE_LENGTH = 200;
 
 export interface CartRestaurant {
   id: number;
@@ -22,11 +23,12 @@ export interface CartItem {
 export interface Cart {
   restaurant: CartRestaurant;
   items: CartItem[];
+  note: string;
 }
 
 export function startCart(restaurant: CartRestaurant, product: CartProduct): Cart {
   const { id, name, address } = restaurant;
-  return { restaurant: { id, name, address }, items: [itemOf(product)] };
+  return { restaurant: { id, name, address }, items: [itemOf(product)], note: '' };
 }
 
 export function addProduct(cart: Cart, product: CartProduct): Cart {
@@ -45,6 +47,10 @@ export function withQuantity(cart: Cart, productId: number, quantity: number): C
       item.productId === productId ? { ...item, quantity: bounded } : item,
     ),
   };
+}
+
+export function withNote(cart: Cart, note: string): Cart {
+  return { ...cart, note: note.slice(0, MAX_NOTE_LENGTH) };
 }
 
 export function withoutProduct(cart: Cart, productId: number): Cart | null {
@@ -73,7 +79,11 @@ export function parseCart(value: unknown): Cart | null {
   if (items.length === 0 || !items.every(isItem) || hasRepeatedProducts(items)) {
     return null;
   }
-  return { restaurant: value['restaurant'], items };
+  return { restaurant: value['restaurant'], items, note: noteOf(value['note']) };
+}
+
+function noteOf(value: unknown): string {
+  return typeof value === 'string' ? value.slice(0, MAX_NOTE_LENGTH) : '';
 }
 
 function itemOf(product: CartProduct): CartItem {

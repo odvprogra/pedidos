@@ -36,6 +36,7 @@ import { StickyNotice } from '@shared/ui/sticky-notice/sticky-notice';
 import { formatPrice } from '@shared/utils/format-price';
 import { mediaQuery } from '@shared/utils/media-query';
 import { OrderChange, OrderStatus } from '@shared/utils/order-status';
+import { RejectionReason } from '@shared/utils/rejection-reason';
 import { Observable, Subscription } from 'rxjs';
 import { FinishedOrderRow } from '../../components/finished-order-row/finished-order-row';
 import { OrderCard } from '../../components/order-card/order-card';
@@ -270,14 +271,14 @@ export class OrdersPage implements OnInit {
     return pending?.orderId === order.id ? pending.action : null;
   }
 
-  protected run(order: Order, action: OrderAction): void {
+  protected run(order: Order, action: OrderAction, reason: RejectionReason | null = null): void {
     if (this.busy()) {
       return;
     }
     const place = this.placeOf(order.id);
     this.pending.set({ orderId: order.id, action });
     this.notice.clear();
-    this.request = this.orderApi.apply(action, order.id).subscribe({
+    this.request = this.orderApi.apply(action, order.id, reason).subscribe({
       next: (changed) => {
         this.pending.set(null);
         this.replace(changed);

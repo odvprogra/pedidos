@@ -50,7 +50,11 @@ class OrderControllerTest {
 
     private static final String ORDERS = "/api/v1/orders";
     private static final String TWO_SILPANCHOS_AND_A_LEMONADE = """
-            {"restaurantId": 4, "items": [{"productId": 10, "quantity": 2}, {"productId": 12, "quantity": 1}]}
+            {
+              "restaurantId": 4,
+              "items": [{"productId": 10, "quantity": 2}, {"productId": 12, "quantity": 1}],
+              "note": "Sin cebolla"
+            }
             """;
 
     @Autowired
@@ -86,7 +90,12 @@ class OrderControllerTest {
                           "id": 42,
                           "restaurantId": 4,
                           "restaurantName": "La Casona",
+                          "restaurantAddress": "Calle Sucre 245",
+                          "customerName": "Ana Rojas",
+                          "customerPhone": "71234567",
+                          "note": "Sin cebolla",
                           "status": "PLACED",
+                          "rejectionReason": null,
                           "total": 100.50,
                           "placedAt": "2026-11-08T15:00:00Z",
                           "updatedAt": "2026-11-08T15:00:00Z",
@@ -109,24 +118,27 @@ class OrderControllerTest {
                         }
                         """);
         verify(placeOrder)
-                .execute(new PlaceOrderCommand(7L, 4L, List.of(new OrderLine(10L, 2), new OrderLine(12L, 1))));
+                .execute(new PlaceOrderCommand(
+                        7L, 4L, List.of(new OrderLine(10L, 2), new OrderLine(12L, 1)), "Sin cebolla"));
     }
 
     @Test
-    void ignoresThePricesAndTheCustomerSentInTheBody() {
+    void ignoresThePricesAndTheContactOfTheCustomerSentInTheBody() {
         when(placeOrder.execute(any())).thenReturn(placedOrder());
 
         var response = asCustomer(mvc.post().uri(ORDERS)).content("""
                 {
                   "restaurantId": 4,
                   "customerId": 99,
+                  "customerName": "Otra persona",
+                  "customerPhone": "70000000",
                   "total": 1,
                   "items": [{"productId": 10, "quantity": 2, "unitPrice": 0.01}]
                 }
                 """);
 
         assertThat(response).hasStatus(HttpStatus.CREATED);
-        verify(placeOrder).execute(new PlaceOrderCommand(7L, 4L, List.of(new OrderLine(10L, 2))));
+        verify(placeOrder).execute(new PlaceOrderCommand(7L, 4L, List.of(new OrderLine(10L, 2)), null));
     }
 
     @ParameterizedTest
@@ -137,7 +149,7 @@ class OrderControllerTest {
         var response = asCustomer(mvc.post().uri(ORDERS)).content(body);
 
         assertThat(response).hasStatus(HttpStatus.CREATED);
-        verify(placeOrder).execute(new PlaceOrderCommand(7L, 4L, lines));
+        verify(placeOrder).execute(new PlaceOrderCommand(7L, 4L, lines, null));
     }
 
     @ParameterizedTest
@@ -438,6 +450,9 @@ class OrderControllerTest {
                         new DomainException(
                                 "order.duplicate_product", "Un producto aparece más de una vez en el pedido"),
                         "order.duplicate_product"),
+                Arguments.of(
+                        new DomainException("order.phone_required", "Agrega tu teléfono para confirmar el pedido"),
+                        "order.phone_required"),
                 Arguments.of(new RestaurantUnavailableException(), "order.restaurant_unavailable"),
                 Arguments.of(
                         new DomainException(
@@ -466,7 +481,11 @@ class OrderControllerTest {
                 Arguments.of("{\"restaurantId\": 4}", "items"),
                 Arguments.of("{\"restaurantId\": 4, \"items\": [null]}", "items[0]"),
                 Arguments.of("{\"restaurantId\": 4, \"items\": [{\"quantity\": 1}]}", "items[0].productId"),
-                Arguments.of("{\"restaurantId\": 4, \"items\": [{\"productId\": 10}]}", "items[0].quantity"));
+                Arguments.of("{\"restaurantId\": 4, \"items\": [{\"productId\": 10}]}", "items[0].quantity"),
+                Arguments.of(
+                        "{\"restaurantId\": 4, \"items\": [{\"productId\": 10, \"quantity\": 1}], \"note\": \""
+                                + "a".repeat(201) + "\"}",
+                        "note"));
     }
 
     private static MockMvcRequestBuilder asCustomer(MockMvcRequestBuilder request) {
@@ -477,9 +496,14 @@ class OrderControllerTest {
         return new Order(
                 42L,
                 7L,
+                "Ana Rojas",
+                "71234567",
                 4L,
                 "La Casona",
+                "Calle Sucre 245",
+                null,
                 status,
+                null,
                 new BigDecimal("90.00"),
                 Instant.parse("2026-11-08T15:00:00Z"),
                 Instant.parse("2026-11-08T15:20:00Z"),
@@ -491,9 +515,14 @@ class OrderControllerTest {
         return new Order(
                 42L,
                 7L,
+                "Ana Rojas",
+                "71234567",
                 4L,
                 "La Casona",
+                "Calle Sucre 245",
+                "Sin cebolla",
                 OrderStatus.PLACED,
+                null,
                 new BigDecimal("100.50"),
                 placedAt,
                 placedAt,

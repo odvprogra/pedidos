@@ -41,6 +41,7 @@ describe('Header', () => {
       name: 'Luis Pérez',
       email: 'luis@correo.com',
       role: 'OWNER',
+      phone: null,
     });
     harness = await RouterTestingHarness.create('/mi-restaurante');
     httpTesting.expectOne(COUNT_URL).flush({ items: [], page: 0, size: 1, totalItems: 1 });
@@ -76,6 +77,16 @@ describe('Header', () => {
 
     expect(current()).toHaveLength(1);
     expect(current()[0]).toContain('Pedidos');
+  });
+
+  it('takes the account to its page from the initial and the name', async () => {
+    const account = header().querySelector<HTMLAnchorElement>('[data-account-link]');
+    expect(account?.getAttribute('href')).toBe('/cuenta');
+    expect(account?.textContent).toContain('Tu cuenta: Luis');
+
+    await harness.navigateByUrl('/cuenta');
+
+    expect(account?.getAttribute('aria-current')).toBe('page');
   });
 
   it('marks the restaurant on its other pages', async () => {

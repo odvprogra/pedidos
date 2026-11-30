@@ -1,5 +1,6 @@
 package com.nur.pedidos.identity.infrastructure.web;
 
+import com.nur.pedidos.identity.application.ChangePhoneUseCase;
 import com.nur.pedidos.identity.application.GetAccountUseCase;
 import com.nur.pedidos.identity.application.LogInUseCase;
 import com.nur.pedidos.identity.application.RegisterAccountUseCase;
@@ -17,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -30,6 +32,7 @@ class AuthController {
     private final RegisterAccountUseCase registerAccount;
     private final LogInUseCase logIn;
     private final GetAccountUseCase getAccount;
+    private final ChangePhoneUseCase changePhone;
     private final SecuritySessions securitySessions;
 
     @PostMapping("/register")
@@ -59,6 +62,12 @@ class AuthController {
     @PreAuthorize("isAuthenticated()")
     AccountResponse me(@AuthenticationPrincipal CurrentUser user) {
         return AccountResponse.from(getAccount.execute(user.id()));
+    }
+
+    @PutMapping("/me/phone")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    AccountResponse changePhone(@AuthenticationPrincipal CurrentUser customer, @Valid @RequestBody PhoneRequest body) {
+        return AccountResponse.from(changePhone.execute(customer.id(), body.phone()));
     }
 
     private static CurrentUser currentUserOf(Account account) {

@@ -44,6 +44,9 @@
         </li>
       }
     </ul>
+    @if (order().note; as note) {
+      <app-order-note [note]="note" />
+    }
     <dl
       class="flex items-center justify-between gap-4 border-t border-line px-5 py-4 text-lg font-extrabold"
     >
@@ -64,10 +67,15 @@
         <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
         <circle cx="12" cy="9.5" r="2.5" />
       </svg>
-      <p>
-        <span class="block font-bold wrap-anywhere">Retíralo en {{ address() }}</span>
-        <span class="block text-muted">Lo pagas al retirarlo en el local.</span>
-      </p>
+      <div class="min-w-0">
+        <p class="font-bold wrap-anywhere">Retíralo en {{ order().restaurantAddress }}</p>
+        <p class="text-muted">Lo pagas al retirarlo en el local.</p>
+        <app-directions-link
+          class="mt-2"
+          [place]="order().restaurantName"
+          [address]="order().restaurantAddress"
+        />
+      </div>
     </div>
   </section>
 

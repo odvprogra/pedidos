@@ -24,7 +24,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AuthFlowTest#replacesTheOpenSessionWhenLoggingInAgain` | [backend/…/identity/AuthFlowTest.java:119](../backend/src/test/java/com/nur/pedidos/identity/AuthFlowTest.java#L119)                                                   |
 | `LogInUseCaseTest`                                      | [backend/…/identity/application/LogInUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/identity/application/LogInUseCaseTest.java)                            |
-| `AuthControllerTest#logsInAndStartsTheSession`          | [backend/…/identity/infrastructure/web/AuthControllerTest.java:185](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/web/AuthControllerTest.java#L185) |
+| `AuthControllerTest#logsInAndStartsTheSession`          | [backend/…/identity/infrastructure/web/AuthControllerTest.java:191](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/web/AuthControllerTest.java#L191) |
 | `log-in-page.spec.ts`                                   | [frontend/…/features/auth/pages/log-in-page/log-in-page.spec.ts](../frontend/src/app/features/auth/pages/log-in-page/log-in-page.spec.ts)                              |
 
 ### 3. Roles implementados
@@ -43,7 +43,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | `PublicRestaurantControllerTest#listsTheFirstPageOfRestaurantsWithoutSession`     | [backend/…/restaurant/infrastructure/web/PublicRestaurantControllerTest.java:48](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/web/PublicRestaurantControllerTest.java#L48)                       |
 | `RestaurantPersistenceAdapterTest#listsTheVisibleRestaurantsWithTheOpenOnesFirst` | [backend/…/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java:187](../backend/src/test/java/com/nur/pedidos/restaurant/infrastructure/persistence/RestaurantPersistenceAdapterTest.java#L187) |
 | `restaurant-list-page.spec.ts`                                                    | [frontend/…/features/restaurants/pages/restaurant-list-page/restaurant-list-page.spec.ts](../frontend/src/app/features/restaurants/pages/restaurant-list-page/restaurant-list-page.spec.ts)                            |
-| `01-place-order.spec.ts "the restaurants show their category, logo and status"`   | [e2e/tests/01-place-order.spec.ts:45](../e2e/tests/01-place-order.spec.ts#L45)                                                                                                                                         |
+| `01-place-order.spec.ts "the restaurants show their category, logo and status"`   | [e2e/tests/01-place-order.spec.ts:52](../e2e/tests/01-place-order.spec.ts#L52)                                                                                                                                         |
 
 ### 5. Detalle de restaurante
 
@@ -104,58 +104,58 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                                                    | Dónde está                                                                                                                                                                                           |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cart.spec.ts "adds a new product at the end with one unit"`                            | [frontend/…/core/cart/cart.spec.ts:36](../frontend/src/app/core/cart/cart.spec.ts#L36)                                                                                                               |
+| `cart.spec.ts "adds a new product at the end with one unit"`                            | [frontend/…/core/cart/cart.spec.ts:38](../frontend/src/app/core/cart/cart.spec.ts#L38)                                                                                                               |
 | `cart-store.spec.ts "adds products of the restaurant and stores them"`                  | [frontend/…/core/cart/cart-store.spec.ts:54](../frontend/src/app/core/cart/cart-store.spec.ts#L54)                                                                                                   |
-| `restaurant-menu-page.spec.ts "adds products of the restaurant and announces each one"` | [frontend/…/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts:407](../frontend/src/app/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts#L407) |
+| `restaurant-menu-page.spec.ts "adds products of the restaurant and announces each one"` | [frontend/…/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts:479](../frontend/src/app/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts#L479) |
 
 ### 12. Modificar cantidades
 
 | Test                                                               | Dónde está                                                                                                                                 |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cart.spec.ts "sets the quantity %d as %d"`                        | [frontend/…/core/cart/cart.spec.ts:60](../frontend/src/app/core/cart/cart.spec.ts#L60)                                                     |
-| `cart-store.spec.ts "changes the quantity of a product"`           | [frontend/…/core/cart/cart-store.spec.ts:92](../frontend/src/app/core/cart/cart-store.spec.ts#L92)                                         |
-| `cart-page.spec.ts "updates the subtotal when a quantity changes"` | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:155](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L155) |
+| `cart.spec.ts "sets the quantity %d as %d"`                        | [frontend/…/core/cart/cart.spec.ts:62](../frontend/src/app/core/cart/cart.spec.ts#L62)                                                     |
+| `cart-store.spec.ts "changes the quantity of a product"`           | [frontend/…/core/cart/cart-store.spec.ts:102](../frontend/src/app/core/cart/cart-store.spec.ts#L102)                                       |
+| `cart-page.spec.ts "updates the subtotal when a quantity changes"` | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:189](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L189) |
 | `E2E 01`                                                           | [e2e/tests/01-place-order.spec.ts](../e2e/tests/01-place-order.spec.ts)                                                                    |
 
 ### 13. Eliminar productos
 
 | Test                                                                                 | Dónde está                                                                                                                                 |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cart.spec.ts "removes a product and keeps the rest"`                                | [frontend/…/core/cart/cart.spec.ts:70](../frontend/src/app/core/cart/cart.spec.ts#L70)                                                     |
-| `cart-page.spec.ts "removes a product, says so and takes the focus to the next one"` | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:167](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L167) |
+| `cart.spec.ts "removes a product and keeps the rest"`                                | [frontend/…/core/cart/cart.spec.ts:72](../frontend/src/app/core/cart/cart.spec.ts#L72)                                                     |
+| `cart-page.spec.ts "removes a product, says so and takes the focus to the next one"` | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:210](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L210) |
 
 ### 14. Cálculo correcto de subtotales
 
 | Test                                                         | Dónde está                                                                                                     |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `cart.spec.ts "gives the subtotal of a line"`                | [frontend/…/core/cart/cart.spec.ts:92](../frontend/src/app/core/cart/cart.spec.ts#L92)                         |
-| `OrderFlowTest#aCustomerOrdersFromTheMenuOfAnOpenRestaurant` | [backend/…/order/OrderFlowTest.java:31](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L31) |
+| `cart.spec.ts "gives the subtotal of a line"`                | [frontend/…/core/cart/cart.spec.ts:94](../frontend/src/app/core/cart/cart.spec.ts#L94)                         |
+| `OrderFlowTest#aCustomerOrdersFromTheMenuOfAnOpenRestaurant` | [backend/…/order/OrderFlowTest.java:32](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L32) |
 
 ### 15. Cálculo correcto del total
 
 | Test                                                                                        | Dónde está                                                                                                                                 |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cart.spec.ts "estimates the subtotal in cents so the decimals add up"`                     | [frontend/…/core/cart/cart.spec.ts:85](../frontend/src/app/core/cart/cart.spec.ts#L85)                                                     |
-| `OrderTest#calculatesTheTotalAsThePriceTimesTheQuantityOfEachProduct`                       | [backend/…/order/domain/model/OrderTest.java:67](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L67)           |
-| `cart-page.spec.ts "confirms the order with the total of the backend and empties the cart"` | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:262](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L262) |
+| `cart.spec.ts "estimates the subtotal in cents so the decimals add up"`                     | [frontend/…/core/cart/cart.spec.ts:87](../frontend/src/app/core/cart/cart.spec.ts#L87)                                                     |
+| `OrderTest#calculatesTheTotalAsThePriceTimesTheQuantityOfEachProduct`                       | [backend/…/order/domain/model/OrderTest.java:99](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L99)           |
+| `cart-page.spec.ts "confirms the order with the total of the backend and empties the cart"` | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:381](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L381) |
 | `E2E 01`                                                                                    | [e2e/tests/01-place-order.spec.ts](../e2e/tests/01-place-order.spec.ts)                                                                    |
 
 ### 16. Restricción de un restaurante por carrito
 
 | Test                                                                                | Dónde está                                                                                                                                                                                           |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cart-store.spec.ts "does not mix products of another restaurant"`                  | [frontend/…/core/cart/cart-store.spec.ts:72](../frontend/src/app/core/cart/cart-store.spec.ts#L72)                                                                                                   |
-| `restaurant-menu-page.spec.ts "asks before replacing a cart of another restaurant"` | [frontend/…/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts:498](../frontend/src/app/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts#L498) |
-| `PlaceOrderUseCaseTest#refusesAProductFromTheMenuOfAnotherRestaurant`               | [backend/…/order/application/PlaceOrderUseCaseTest.java:83](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java#L83)                                               |
+| `cart-store.spec.ts "does not mix products of another restaurant"`                  | [frontend/…/core/cart/cart-store.spec.ts:82](../frontend/src/app/core/cart/cart-store.spec.ts#L82)                                                                                                   |
+| `restaurant-menu-page.spec.ts "asks before replacing a cart of another restaurant"` | [frontend/…/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts:645](../frontend/src/app/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts#L645) |
+| `PlaceOrderUseCaseTest#refusesAProductFromTheMenuOfAnotherRestaurant`               | [backend/…/order/application/PlaceOrderUseCaseTest.java:113](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java#L113)                                             |
 | `04-cart-rules.spec.ts`                                                             | [e2e/tests/04-cart-rules.spec.ts](../e2e/tests/04-cart-rules.spec.ts)                                                                                                                                |
 
 ### 17. Creación de pedidos
 
 | Test                                                           | Dónde está                                                                                                                                                                                       |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OrderFlowTest#aCustomerOrdersFromTheMenuOfAnOpenRestaurant`   | [backend/…/order/OrderFlowTest.java:31](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L31)                                                                                   |
+| `OrderFlowTest#aCustomerOrdersFromTheMenuOfAnOpenRestaurant`   | [backend/…/order/OrderFlowTest.java:32](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L32)                                                                                   |
 | `PlaceOrderUseCaseTest`                                        | [backend/…/order/application/PlaceOrderUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java)                                                  |
-| `OrderPersistenceAdapterTest#savesAnOrderTogetherWithItsItems` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:44](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L44) |
+| `OrderPersistenceAdapterTest#savesAnOrderTogetherWithItsItems` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:45](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L45) |
 | `01-place-order.spec.ts`                                       | [e2e/tests/01-place-order.spec.ts](../e2e/tests/01-place-order.spec.ts)                                                                                                                          |
 
 ### 18. Detalle del pedido
@@ -163,8 +163,8 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | Test                                                                             | Dónde está                                                                                                                                                                     |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `GetCustomerOrderUseCaseTest`                                                    | [backend/…/order/application/GetCustomerOrderUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/GetCustomerOrderUseCaseTest.java)                    |
-| `OrderControllerTest#givesTheCustomerOneOfTheirOrders`                           | [backend/…/order/infrastructure/web/OrderControllerTest.java:281](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/OrderControllerTest.java#L281)             |
-| `order-detail-page.spec.ts "lists the items with their subtotals and the total"` | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:131](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L131) |
+| `OrderControllerTest#givesTheCustomerOneOfTheirOrders`                           | [backend/…/order/infrastructure/web/OrderControllerTest.java:293](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/OrderControllerTest.java#L293)             |
+| `order-detail-page.spec.ts "lists the items with their subtotals and the total"` | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:136](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L136) |
 | `03-order-history.spec.ts`                                                       | [e2e/tests/03-order-history.spec.ts](../e2e/tests/03-order-history.spec.ts)                                                                                                    |
 
 ### 19. Historial de pedidos
@@ -172,7 +172,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 | Test                                                                            | Dónde está                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ListCustomerOrdersUseCaseTest`                                                 | [backend/…/order/application/ListCustomerOrdersUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/ListCustomerOrdersUseCaseTest.java)                                    |
-| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:182](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L182) |
+| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:234](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L234) |
 | `order-list-page.spec.ts`                                                       | [frontend/…/features/orders/pages/order-list-page/order-list-page.spec.ts](../frontend/src/app/features/orders/pages/order-list-page/order-list-page.spec.ts)                                      |
 | `03-order-history.spec.ts`                                                      | [e2e/tests/03-order-history.spec.ts](../e2e/tests/03-order-history.spec.ts)                                                                                                                        |
 
@@ -180,7 +180,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                                        | Dónde está                                                                                                                                                        |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#anOrderGoesFromPlacedToPickedUpEvenAfterTheRestaurantCloses` | [backend/…/order/OrderFlowTest.java:165](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L165)                                                  |
+| `OrderFlowTest#anOrderGoesFromPlacedToPickedUpEvenAfterTheRestaurantCloses` | [backend/…/order/OrderFlowTest.java:270](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L270)                                                  |
 | `AcceptOrderUseCaseTest`                                                    | [backend/…/order/application/AcceptOrderUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/AcceptOrderUseCaseTest.java)                 |
 | `StartPreparingOrderUseCaseTest`                                            | [backend/…/order/application/StartPreparingOrderUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/StartPreparingOrderUseCaseTest.java) |
 | `MarkOrderReadyUseCaseTest`                                                 | [backend/…/order/application/MarkOrderReadyUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/MarkOrderReadyUseCaseTest.java)           |
@@ -192,17 +192,17 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                                   | Dónde está                                                                                                                         |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderTest#movesToTheNextStatusAndRecordsTheTimeOfTheChange`           | [backend/…/order/domain/model/OrderTest.java:98](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L98)   |
-| `OrderTest#refusesAnyOtherTransitionWithoutChangingTheOrder`           | [backend/…/order/domain/model/OrderTest.java:110](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L110) |
-| `OrderFlowTest#theOwnerCannotAcceptAnOrderTheCustomerAlreadyCancelled` | [backend/…/order/OrderFlowTest.java:243](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L243)                   |
+| `OrderTest#movesToTheNextStatusAndRecordsTheTimeOfTheChange`           | [backend/…/order/domain/model/OrderTest.java:130](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L130) |
+| `OrderTest#refusesAnyOtherTransitionWithoutChangingTheOrder`           | [backend/…/order/domain/model/OrderTest.java:142](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L142) |
+| `OrderFlowTest#theOwnerCannotAcceptAnOrderTheCustomerAlreadyCancelled` | [backend/…/order/OrderFlowTest.java:348](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L348)                   |
 | `02-manage-order.spec.ts "cannot skip a step"`                         | [e2e/tests/02-manage-order.spec.ts:48](../e2e/tests/02-manage-order.spec.ts#L48)                                                   |
 
 ### 22. Control de acceso por roles
 
 | Test                                                           | Dónde está                                                                                                                                                                                |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`  | [backend/…/order/OrderFlowTest.java:291](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L291)                                                                          |
-| `OrderFlowTest#aVisitorWithoutSessionCannotOrderNorReadOrders` | [backend/…/order/OrderFlowTest.java:307](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L307)                                                                          |
+| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`  | [backend/…/order/OrderFlowTest.java:396](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L396)                                                                          |
+| `OrderFlowTest#aVisitorWithoutSessionCannotOrderNorReadOrders` | [backend/…/order/OrderFlowTest.java:412](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L412)                                                                          |
 | `ProductControllerTest`                                        | [backend/…/catalog/infrastructure/web/ProductControllerTest.java](../backend/src/test/java/com/nur/pedidos/catalog/infrastructure/web/ProductControllerTest.java)                         |
 | `PublicCatalogControllerTest`                                  | [backend/…/catalog/infrastructure/web/PublicCatalogControllerTest.java](../backend/src/test/java/com/nur/pedidos/catalog/infrastructure/web/PublicCatalogControllerTest.java)             |
 | `AccountControllerTest`                                        | [backend/…/identity/infrastructure/web/AccountControllerTest.java](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/web/AccountControllerTest.java)                       |
@@ -229,7 +229,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                                            | Dónde está                                                                                                       |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#anOrderKeepsThePriceOfTheMomentItWasPlacedWhenTheOwnerChangesIt` | [backend/…/order/OrderFlowTest.java:202](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L202) |
+| `OrderFlowTest#anOrderKeepsThePriceOfTheMomentItWasPlacedWhenTheOwnerChangesIt` | [backend/…/order/OrderFlowTest.java:307](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L307) |
 
 #### Un restaurante deshabilitado no recibe pedidos
 
@@ -241,23 +241,23 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                                      | Dónde está                                                                                                                                                                                           |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderTest#rejectsASoldOutProduct`                                        | [backend/…/order/domain/model/OrderTest.java:87](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L87)                                                                     |
-| `OrderFlowTest#aCustomerCannotOrderAProductThatSoldOut`                   | [backend/…/order/OrderFlowTest.java:73](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L73)                                                                                       |
-| `restaurant-menu-page.spec.ts "does not let a sold out product be added"` | [frontend/…/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts:451](../frontend/src/app/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts#L451) |
+| `OrderTest#rejectsASoldOutProduct`                                        | [backend/…/order/domain/model/OrderTest.java:119](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L119)                                                                   |
+| `OrderFlowTest#aCustomerCannotOrderAProductThatSoldOut`                   | [backend/…/order/OrderFlowTest.java:178](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L178)                                                                                     |
+| `restaurant-menu-page.spec.ts "does not let a sold out product be added"` | [frontend/…/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts:591](../frontend/src/app/features/restaurants/pages/restaurant-menu-page/restaurant-menu-page.spec.ts#L591) |
 | `E2E 04`                                                                  | [e2e/tests/04-cart-rules.spec.ts](../e2e/tests/04-cart-rules.spec.ts)                                                                                                                                |
 
 #### Un cliente no cambia el estado de un pedido
 
 | Test                                                                                                | Dónde está                                                                                                       |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`                                       | [backend/…/order/OrderFlowTest.java:291](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L291) |
+| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`                                       | [backend/…/order/OrderFlowTest.java:396](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L396) |
 | `05-access-control.spec.ts "a customer cannot change the status of an order, even through the API"` | [e2e/tests/05-access-control.spec.ts:75](../e2e/tests/05-access-control.spec.ts#L75)                             |
 
 #### Un cliente solo consulta sus pedidos
 
 | Test                                                                                | Dónde está                                                                                                       |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#aCustomerCannotSeeNorCancelTheOrderOfAnotherCustomer`                | [backend/…/order/OrderFlowTest.java:139](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L139) |
+| `OrderFlowTest#aCustomerCannotSeeNorCancelTheOrderOfAnotherCustomer`                | [backend/…/order/OrderFlowTest.java:244](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L244) |
 | `03-order-history.spec.ts "a customer does not see the orders of another customer"` | [e2e/tests/03-order-history.spec.ts:38](../e2e/tests/03-order-history.spec.ts#L38)                               |
 
 #### Las contraseñas no se guardan en texto plano
@@ -288,7 +288,7 @@ Un enlace sin número de línea abre la clase o el archivo entero: el punto lo p
 
 | Test                                                   | Dónde está                                                                                                                                                                |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderControllerTest#answersEachBrokenRuleWithItsCode` | [backend/…/order/infrastructure/web/OrderControllerTest.java:145](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/OrderControllerTest.java#L145)        |
+| `OrderControllerTest#answersEachBrokenRuleWithItsCode` | [backend/…/order/infrastructure/web/OrderControllerTest.java:157](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/OrderControllerTest.java#L157)        |
 | `GlobalExceptionHandlerTest`                           | [backend/…/shared/infrastructure/web/GlobalExceptionHandlerTest.java](../backend/src/test/java/com/nur/pedidos/shared/infrastructure/web/GlobalExceptionHandlerTest.java) |
 
 #### El admin consulta usuarios, restaurantes y pedidos
@@ -387,13 +387,13 @@ verificación separadas
 
 ### 6. Existen casos positivos y negativos
 
-| Test                                                                  | Dónde está                                                                                                                                             |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PlaceOrderUseCaseTest#savesTheOrderOfTheCustomerAtTheTimeOfTheClock` | [backend/…/order/application/PlaceOrderUseCaseTest.java:49](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java#L49) |
-| `PlaceOrderUseCaseTest#refusesTheWholeOrderWhenOneProductIsSoldOut`   | [backend/…/order/application/PlaceOrderUseCaseTest.java:95](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java#L95) |
-| `OrderTest`                                                           | [backend/…/order/domain/model/OrderTest.java](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java)                              |
-| `OrderTest#validTransitions`                                          | [backend/…/order/domain/model/OrderTest.java:146](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L146)                     |
-| `OrderTest#invalidTransitions`                                        | [backend/…/order/domain/model/OrderTest.java:156](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L156)                     |
+| Test                                                                  | Dónde está                                                                                                                                               |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PlaceOrderUseCaseTest#savesTheOrderOfTheCustomerAtTheTimeOfTheClock` | [backend/…/order/application/PlaceOrderUseCaseTest.java:59](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java#L59)   |
+| `PlaceOrderUseCaseTest#refusesTheWholeOrderWhenOneProductIsSoldOut`   | [backend/…/order/application/PlaceOrderUseCaseTest.java:125](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java#L125) |
+| `OrderTest`                                                           | [backend/…/order/domain/model/OrderTest.java](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java)                                |
+| `OrderTest#validTransitions`                                          | [backend/…/order/domain/model/OrderTest.java:202](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L202)                       |
+| `OrderTest#invalidTransitions`                                        | [backend/…/order/domain/model/OrderTest.java:212](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L212)                       |
 
 ### 7. Existen tests de integración
 
@@ -452,14 +452,14 @@ verificación separadas
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AuthFlowTest`                                                 | [backend/…/identity/AuthFlowTest.java](../backend/src/test/java/com/nur/pedidos/identity/AuthFlowTest.java)                                                         |
 | `SecurityConfigTest`                                           | [backend/…/shared/infrastructure/security/SecurityConfigTest.java](../backend/src/test/java/com/nur/pedidos/shared/infrastructure/security/SecurityConfigTest.java) |
-| `OrderFlowTest#aVisitorWithoutSessionCannotOrderNorReadOrders` | [backend/…/order/OrderFlowTest.java:307](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L307)                                                    |
-| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`  | [backend/…/order/OrderFlowTest.java:291](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L291)                                                    |
+| `OrderFlowTest#aVisitorWithoutSessionCannotOrderNorReadOrders` | [backend/…/order/OrderFlowTest.java:412](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L412)                                                    |
+| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`  | [backend/…/order/OrderFlowTest.java:396](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L396)                                                    |
 | `auth-guards.spec.ts`                                          | [frontend/…/core/auth/auth-guards.spec.ts](../frontend/src/app/core/auth/auth-guards.spec.ts)                                                                       |
 | `unauthorized-interceptor.spec.ts`                             | [frontend/…/core/auth/unauthorized-interceptor.spec.ts](../frontend/src/app/core/auth/unauthorized-interceptor.spec.ts)                                             |
 
 ### 12. Existen pruebas E2E automatizadas
 
-Sin un test propio: 17 tests de Playwright en `e2e/tests/`
+Sin un test propio: 21 tests de Playwright en `e2e/tests/`
 ([ADR-0013](adr/0013-pruebas-e2e-con-playwright.md))
 
 ### 13. Existe E2E de creación de pedido
@@ -505,44 +505,44 @@ propio backend (8090) y frontend (4210), sin tocar la base de desarrollo
 
 | Test                                                                    | Dónde está                                                                             |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `cart.spec.ts "gives the subtotal of a line"`                           | [frontend/…/core/cart/cart.spec.ts:92](../frontend/src/app/core/cart/cart.spec.ts#L92) |
-| `cart.spec.ts "estimates the subtotal in cents so the decimals add up"` | [frontend/…/core/cart/cart.spec.ts:85](../frontend/src/app/core/cart/cart.spec.ts#L85) |
+| `cart.spec.ts "gives the subtotal of a line"`                           | [frontend/…/core/cart/cart.spec.ts:94](../frontend/src/app/core/cart/cart.spec.ts#L94) |
+| `cart.spec.ts "estimates the subtotal in cents so the decimals add up"` | [frontend/…/core/cart/cart.spec.ts:87](../frontend/src/app/core/cart/cart.spec.ts#L87) |
 
 ### Agregar, modificar y eliminar productos del carrito
 
 | Test                                                         | Dónde está                                                                             |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `cart.spec.ts "adds a new product at the end with one unit"` | [frontend/…/core/cart/cart.spec.ts:36](../frontend/src/app/core/cart/cart.spec.ts#L36) |
-| `cart.spec.ts "sets the quantity %d as %d"`                  | [frontend/…/core/cart/cart.spec.ts:60](../frontend/src/app/core/cart/cart.spec.ts#L60) |
-| `cart.spec.ts "removes a product and keeps the rest"`        | [frontend/…/core/cart/cart.spec.ts:70](../frontend/src/app/core/cart/cart.spec.ts#L70) |
+| `cart.spec.ts "adds a new product at the end with one unit"` | [frontend/…/core/cart/cart.spec.ts:38](../frontend/src/app/core/cart/cart.spec.ts#L38) |
+| `cart.spec.ts "sets the quantity %d as %d"`                  | [frontend/…/core/cart/cart.spec.ts:62](../frontend/src/app/core/cart/cart.spec.ts#L62) |
+| `cart.spec.ts "removes a product and keeps the rest"`        | [frontend/…/core/cart/cart.spec.ts:72](../frontend/src/app/core/cart/cart.spec.ts#L72) |
 
 ### Rechazar cantidades inválidas y productos no disponibles
 
 | Test                                                               | Dónde está                                                                                                                                 |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `OrderLinesTest#rejectsAQuantityOutsideOneToNinetyNine`            | [backend/…/order/domain/model/OrderLinesTest.java:31](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderLinesTest.java#L31) |
-| `OrderTest#rejectsASoldOutProduct`                                 | [backend/…/order/domain/model/OrderTest.java:87](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L87)           |
-| `cart.spec.ts "never goes over the maximum quantity of a product"` | [frontend/…/core/cart/cart.spec.ts:48](../frontend/src/app/core/cart/cart.spec.ts#L48)                                                     |
+| `OrderTest#rejectsASoldOutProduct`                                 | [backend/…/order/domain/model/OrderTest.java:119](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L119)         |
+| `cart.spec.ts "never goes over the maximum quantity of a product"` | [frontend/…/core/cart/cart.spec.ts:50](../frontend/src/app/core/cart/cart.spec.ts#L50)                                                     |
 
 ### Impedir productos de diferentes restaurantes
 
-| Test                                                               | Dónde está                                                                                                                       |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `cart-store.spec.ts "does not mix products of another restaurant"` | [frontend/…/core/cart/cart-store.spec.ts:72](../frontend/src/app/core/cart/cart-store.spec.ts#L72)                               |
-| `OrderTest#rejectsAProductThatIsNotOnTheMenuOfTheRestaurant`       | [backend/…/order/domain/model/OrderTest.java:77](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L77) |
+| Test                                                               | Dónde está                                                                                                                         |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `cart-store.spec.ts "does not mix products of another restaurant"` | [frontend/…/core/cart/cart-store.spec.ts:82](../frontend/src/app/core/cart/cart-store.spec.ts#L82)                                 |
+| `OrderTest#rejectsAProductThatIsNotOnTheMenuOfTheRestaurant`       | [backend/…/order/domain/model/OrderTest.java:109](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L109) |
 
 ### Validar transiciones de estados del pedido
 
 | Test                                                         | Dónde está                                                                                                                         |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderTest#movesToTheNextStatusAndRecordsTheTimeOfTheChange` | [backend/…/order/domain/model/OrderTest.java:98](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L98)   |
-| `OrderTest#refusesAnyOtherTransitionWithoutChangingTheOrder` | [backend/…/order/domain/model/OrderTest.java:110](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L110) |
+| `OrderTest#movesToTheNextStatusAndRecordsTheTimeOfTheChange` | [backend/…/order/domain/model/OrderTest.java:130](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L130) |
+| `OrderTest#refusesAnyOtherTransitionWithoutChangingTheOrder` | [backend/…/order/domain/model/OrderTest.java:142](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L142) |
 
 ### Calcular correctamente el total de un pedido
 
 | Test                                                                  | Dónde está                                                                                                                       |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderTest#calculatesTheTotalAsThePriceTimesTheQuantityOfEachProduct` | [backend/…/order/domain/model/OrderTest.java:67](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L67) |
+| `OrderTest#calculatesTheTotalAsThePriceTimesTheQuantityOfEachProduct` | [backend/…/order/domain/model/OrderTest.java:99](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L99) |
 
 ### Independientes de servicios externos, con mocks o stubs
 
@@ -576,36 +576,36 @@ puertos se reemplazan por fakes en memoria
 
 | Test                                                           | Dónde está                                                                                                                                                                                       |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OrderFlowTest#aCustomerOrdersFromTheMenuOfAnOpenRestaurant`   | [backend/…/order/OrderFlowTest.java:31](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L31)                                                                                   |
-| `OrderPersistenceAdapterTest#savesAnOrderTogetherWithItsItems` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:44](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L44) |
+| `OrderFlowTest#aCustomerOrdersFromTheMenuOfAnOpenRestaurant`   | [backend/…/order/OrderFlowTest.java:32](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L32)                                                                                   |
+| `OrderPersistenceAdapterTest#savesAnOrderTogetherWithItsItems` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:45](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L45) |
 
 ### Consultar los pedidos de un cliente
 
 | Test                                                                            | Dónde está                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:182](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L182) |
-| `OrderFlowTest#aCustomerFollowsTheirPendingOrderAndCancelsIt`                   | [backend/…/order/OrderFlowTest.java:102](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L102)                                                                                   |
+| `OrderPersistenceAdapterTest#listsOnlyTheOrdersOfTheCustomerWithTheNewestFirst` | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:234](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L234) |
+| `OrderFlowTest#aCustomerFollowsTheirPendingOrderAndCancelsIt`                   | [backend/…/order/OrderFlowTest.java:207](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L207)                                                                                   |
 
 ### Actualizar el estado de un pedido
 
 | Test                                                                        | Dónde está                                                                                                                                                                                         |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#anOrderGoesFromPlacedToPickedUpEvenAfterTheRestaurantCloses` | [backend/…/order/OrderFlowTest.java:165](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L165)                                                                                   |
-| `OrderPersistenceAdapterTest#savesTheNewStatusAndKeepsTheSameItems`         | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:132](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L132) |
+| `OrderFlowTest#anOrderGoesFromPlacedToPickedUpEvenAfterTheRestaurantCloses` | [backend/…/order/OrderFlowTest.java:270](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L270)                                                                                   |
+| `OrderPersistenceAdapterTest#savesTheNewStatusAndKeepsTheSameItems`         | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:184](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L184) |
 
 ### Consultar el pedido de otro usuario
 
 | Test                                                                  | Dónde está                                                                                                       |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#aCustomerCannotSeeNorCancelTheOrderOfAnotherCustomer`  | [backend/…/order/OrderFlowTest.java:139](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L139) |
-| `OrderFlowTest#anOwnerCannotSeeNorChangeTheOrdersOfAnotherRestaurant` | [backend/…/order/OrderFlowTest.java:261](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L261) |
+| `OrderFlowTest#aCustomerCannotSeeNorCancelTheOrderOfAnotherCustomer`  | [backend/…/order/OrderFlowTest.java:244](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L244) |
+| `OrderFlowTest#anOwnerCannotSeeNorChangeTheOrdersOfAnotherRestaurant` | [backend/…/order/OrderFlowTest.java:366](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L366) |
 
 ### Acceso sin autenticación y sin el rol necesario
 
 | Test                                                           | Dónde está                                                                                                       |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `OrderFlowTest#aVisitorWithoutSessionCannotOrderNorReadOrders` | [backend/…/order/OrderFlowTest.java:307](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L307) |
-| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`  | [backend/…/order/OrderFlowTest.java:291](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L291) |
+| `OrderFlowTest#aVisitorWithoutSessionCannotOrderNorReadOrders` | [backend/…/order/OrderFlowTest.java:412](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L412) |
+| `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`  | [backend/…/order/OrderFlowTest.java:396](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L396) |
 
 ### Entorno controlado, sin datos cargados a mano
 
@@ -620,7 +620,7 @@ puertos se reemplazan por fakes en memoria
 | Test                                                                                     | Dónde está                                                                     |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `E2E 01 · a customer places an order from the menu to the confirmation`                  | [e2e/tests/01-place-order.spec.ts:6](../e2e/tests/01-place-order.spec.ts#L6)   |
-| `E2E 01 · the restaurants show their category, logo and status, and the menu its photos` | [e2e/tests/01-place-order.spec.ts:45](../e2e/tests/01-place-order.spec.ts#L45) |
+| `E2E 01 · the restaurants show their category, logo and status, and the menu its photos` | [e2e/tests/01-place-order.spec.ts:52](../e2e/tests/01-place-order.spec.ts#L52) |
 
 ### E2E 02 · Gestión del pedido
 
@@ -666,16 +666,55 @@ Los cambios de los pedidos llegan sin recargar
 
 | Test                                                                                                  | Dónde está                                                                                                                                                                     |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OrderChangePublicationTest#announcesEveryChangeOfStatusOnce`                                         | [backend/…/order/application/OrderChangePublicationTest.java:77](../backend/src/test/java/com/nur/pedidos/order/application/OrderChangePublicationTest.java#L77)               |
-| `OrderChangePublicationTest#announcesNothingWhenTheChangeIsNotAllowed`                                | [backend/…/order/application/OrderChangePublicationTest.java:86](../backend/src/test/java/com/nur/pedidos/order/application/OrderChangePublicationTest.java#L86)               |
+| `OrderChangePublicationTest#announcesEveryChangeOfStatusOnce`                                         | [backend/…/order/application/OrderChangePublicationTest.java:81](../backend/src/test/java/com/nur/pedidos/order/application/OrderChangePublicationTest.java#L81)               |
+| `OrderChangePublicationTest#announcesNothingWhenTheChangeIsNotAllowed`                                | [backend/…/order/application/OrderChangePublicationTest.java:90](../backend/src/test/java/com/nur/pedidos/order/application/OrderChangePublicationTest.java#L90)               |
 | `OrderEventsControllerTest#theOwnerHearsOnlyAboutTheOrdersOfTheirRestaurant`                          | [backend/…/order/infrastructure/web/OrderEventsControllerTest.java:99](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/OrderEventsControllerTest.java#L99)   |
 | `OrderEventsControllerTest#theCustomerHearsOnlyAboutTheirOwnOrders`                                   | [backend/…/order/infrastructure/web/OrderEventsControllerTest.java:118](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/OrderEventsControllerTest.java#L118) |
 | `OrderLiveUpdatesTest#theOwnerAndTheCustomerHearAChangeOnlyOnceItIsCommitted`                         | [backend/…/order/OrderLiveUpdatesTest.java:61](../backend/src/test/java/com/nur/pedidos/order/OrderLiveUpdatesTest.java#L61)                                                   |
 | `OrderLiveUpdatesTest#nobodyHearsAChangeThatWasRolledBack`                                            | [backend/…/order/OrderLiveUpdatesTest.java:77](../backend/src/test/java/com/nur/pedidos/order/OrderLiveUpdatesTest.java#L77)                                                   |
 | `server-events.spec.ts`                                                                               | [frontend/…/core/live/server-events.spec.ts](../frontend/src/app/core/live/server-events.spec.ts)                                                                              |
-| `orders-page.spec.ts "shows a new order as it arrives, rings, announces it and counts it in the tab"` | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:533](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L533)     |
-| `orders-page.spec.ts "warns when the customer cancels a pending order"`                               | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:593](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L593)     |
-| `order-detail-page.spec.ts "shows the order as soon as the restaurant changes it and announces it"`   | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:464](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L464) |
-| `order-detail-page.spec.ts "closes the question to cancel when the restaurant accepts meanwhile"`     | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:505](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L505) |
+| `orders-page.spec.ts "shows a new order as it arrives, rings, announces it and counts it in the tab"` | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:769](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L769)     |
+| `orders-page.spec.ts "warns when the customer cancels a pending order"`                               | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:829](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L829)     |
+| `order-detail-page.spec.ts "shows the order as soon as the restaurant changes it and announces it"`   | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:493](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L493) |
+| `order-detail-page.spec.ts "closes the question to cancel when the restaurant accepts meanwhile"`     | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:557](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L557) |
 | `E2E 06 · the restaurant and the customer see each step without reloading`                            | [e2e/tests/06-live-orders.spec.ts:29](../e2e/tests/06-live-orders.spec.ts#L29)                                                                                                 |
 | `E2E 06 · the restaurant sees a cancellation without reloading`                                       | [e2e/tests/06-live-orders.spec.ts:62](../e2e/tests/06-live-orders.spec.ts#L62)                                                                                                 |
+
+### Datos de contacto en el pedido
+
+El cliente carga su teléfono, el pedido copia su nombre, su teléfono y la dirección del local, lleva
+una nota y el dueño lo rechaza con un motivo ([hacia-produccion.md](hacia-produccion.md#3-datos-de-contacto-en-el-pedido)).
+
+| Test                                                                                                  | Dónde está                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AccountTest#keepsOnlyTheDigitsOfThePhone`                                                            | [backend/…/identity/domain/model/AccountTest.java:265](../backend/src/test/java/com/nur/pedidos/identity/domain/model/AccountTest.java#L265)                                                               |
+| `AccountTest#rejectsAPhoneThatIsNotSevenToFifteenDigits`                                              | [backend/…/identity/domain/model/AccountTest.java:277](../backend/src/test/java/com/nur/pedidos/identity/domain/model/AccountTest.java#L277)                                                               |
+| `ChangePhoneUseCaseTest`                                                                              | [backend/…/identity/application/ChangePhoneUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/identity/application/ChangePhoneUseCaseTest.java)                                                    |
+| `AccountPersistenceAdapterTest#savesThePhoneOfAnAccountThatStartedWithoutOne`                         | [backend/…/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java:97](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/persistence/AccountPersistenceAdapterTest.java#L97) |
+| `AuthControllerTest#savesThePhoneOfTheCustomerInSession`                                              | [backend/…/identity/infrastructure/web/AuthControllerTest.java:303](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/web/AuthControllerTest.java#L303)                                     |
+| `AuthControllerTest#onlyTheCustomerSavesAPhone`                                                       | [backend/…/identity/infrastructure/web/AuthControllerTest.java:379](../backend/src/test/java/com/nur/pedidos/identity/infrastructure/web/AuthControllerTest.java#L379)                                     |
+| `CustomerSnapshotTest#refusesACustomerWithoutAPhone`                                                  | [backend/…/order/domain/model/CustomerSnapshotTest.java:21](../backend/src/test/java/com/nur/pedidos/order/domain/model/CustomerSnapshotTest.java#L21)                                                     |
+| `OrderTest#copiesTheContactOfTheCustomerAndWhereToPickItUp`                                           | [backend/…/order/domain/model/OrderTest.java:54](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L54)                                                                           |
+| `OrderTest#keepsTheNoteForTheRestaurantWithoutSurroundingSpaces`                                      | [backend/…/order/domain/model/OrderTest.java:67](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L67)                                                                           |
+| `OrderTest#recordsWhyTheRestaurantRejectedIt`                                                         | [backend/…/order/domain/model/OrderTest.java:155](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L155)                                                                         |
+| `OrderTest#refusesToRejectWithoutAReason`                                                             | [backend/…/order/domain/model/OrderTest.java:166](../backend/src/test/java/com/nur/pedidos/order/domain/model/OrderTest.java#L166)                                                                         |
+| `PlaceOrderUseCaseTest#refusesACustomerWithoutAPhoneBeforeAskingForTheRestaurant`                     | [backend/…/order/application/PlaceOrderUseCaseTest.java:89](../backend/src/test/java/com/nur/pedidos/order/application/PlaceOrderUseCaseTest.java#L89)                                                     |
+| `RejectOrderUseCaseTest`                                                                              | [backend/…/order/application/RejectOrderUseCaseTest.java](../backend/src/test/java/com/nur/pedidos/order/application/RejectOrderUseCaseTest.java)                                                          |
+| `OrderPersistenceAdapterTest#savesTheContactOfTheCustomerTheNoteAndWhereToPickItUp`                   | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:64](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L64)           |
+| `OrderPersistenceAdapterTest#refusesAReasonOnAnOrderThatWasNotRejected`                               | [backend/…/order/infrastructure/persistence/OrderPersistenceAdapterTest.java:108](../backend/src/test/java/com/nur/pedidos/order/infrastructure/persistence/OrderPersistenceAdapterTest.java#L108)         |
+| `RestaurantOrderControllerTest`                                                                       | [backend/…/order/infrastructure/web/RestaurantOrderControllerTest.java](../backend/src/test/java/com/nur/pedidos/order/infrastructure/web/RestaurantOrderControllerTest.java)                              |
+| `OrderFlowTest#theOwnerSeesWhoToHandTheOrderToAndTheCustomerSeesWhereToPickItUp`                      | [backend/…/order/OrderFlowTest.java:60](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L60)                                                                                             |
+| `OrderFlowTest#aCustomerAddsTheirPhoneBeforeTheirFirstOrder`                                          | [backend/…/order/OrderFlowTest.java:97](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L97)                                                                                             |
+| `OrderFlowTest#theCustomerSeesWhyTheRestaurantRejectedTheirOrder`                                     | [backend/…/order/OrderFlowTest.java:140](../backend/src/test/java/com/nur/pedidos/order/OrderFlowTest.java#L140)                                                                                           |
+| `phone.spec.ts`                                                                                       | [frontend/…/core/auth/phone.spec.ts](../frontend/src/app/core/auth/phone.spec.ts)                                                                                                                          |
+| `account-page.spec.ts "saves the phone, updates the session and gives the focus back to the button"`  | [frontend/…/features/account/pages/account-page/account-page.spec.ts:150](../frontend/src/app/features/account/pages/account-page/account-page.spec.ts#L150)                                               |
+| `cart-page.spec.ts "keeps the note in the cart and sends it without surrounding spaces"`              | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:331](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L331)                                                                 |
+| `cart-page.spec.ts "saves the phone in the account and then places the order"`                        | [frontend/…/features/cart/pages/cart-page/cart-page.spec.ts:461](../frontend/src/app/features/cart/pages/cart-page/cart-page.spec.ts#L461)                                                                 |
+| `orders-page.spec.ts "shows who to hand the order to, how to call them and the note for the kitchen"` | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:290](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L290)                                 |
+| `orders-page.spec.ts "rejects an order with the reason the owner chose"`                              | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:511](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L511)                                 |
+| `orders-page.spec.ts "asks for a reason before rejecting and chooses none on its own"`                | [frontend/…/features/restaurant-admin/pages/orders-page/orders-page.spec.ts:535](../frontend/src/app/features/restaurant-admin/pages/orders-page/orders-page.spec.ts#L535)                                 |
+| `confirm-panel.spec.ts`                                                                               | [frontend/…/shared/ui/confirm-panel/confirm-panel.spec.ts](../frontend/src/app/shared/ui/confirm-panel/confirm-panel.spec.ts)                                                                              |
+| `order-detail-page.spec.ts "reminds where an order in %s is picked up and how to get there"`          | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:157](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L157)                             |
+| `order-detail-page.spec.ts "explains a rejection and offers other restaurants"`                       | [frontend/…/features/orders/pages/order-detail-page/order-detail-page.spec.ts:532](../frontend/src/app/features/orders/pages/order-detail-page/order-detail-page.spec.ts#L532)                             |
+| `E2E 07 · the restaurant knows who to hand the order to and tells why it rejects it`                  | [e2e/tests/07-order-contact.spec.ts:12](../e2e/tests/07-order-contact.spec.ts#L12)                                                                                                                         |
+| `E2E 07 · the customer saves the phone in the account`                                                | [e2e/tests/07-order-contact.spec.ts:54](../e2e/tests/07-order-contact.spec.ts#L54)                                                                                                                         |

@@ -40,6 +40,9 @@ class AccountEntity {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    @Column(length = 16)
+    private String phone;
+
     @Column(nullable = false)
     private boolean suspended;
 
@@ -53,12 +56,13 @@ class AccountEntity {
         entity.setEmail(account.getEmail());
         entity.setPasswordHash(account.getPasswordHash());
         entity.setRole(account.getRole());
+        entity.setPhone(account.getPhone());
         entity.setSuspended(account.isSuspended());
         entity.setCreatedAt(account.getCreatedAt());
         return entity;
     }
 
     Account toDomain() {
-        return new Account(id, name, email, passwordHash, role, suspended, createdAt);
+        return new Account(id, name, email, passwordHash, role, phone, suspended, createdAt);
     }
 }

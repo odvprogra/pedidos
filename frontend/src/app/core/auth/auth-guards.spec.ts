@@ -11,9 +11,27 @@ import { SessionStore } from './session-store';
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class BlankPage {}
 
-const OWNER: Account = { id: 3, name: 'Luis Pérez', email: 'luis@correo.com', role: 'OWNER' };
-const CUSTOMER: Account = { id: 7, name: 'Ana Rojas', email: 'ana@correo.com', role: 'CUSTOMER' };
-const ADMIN: Account = { id: 1, name: 'Administrador', email: 'admin@pedidos.com', role: 'ADMIN' };
+const OWNER: Account = {
+  id: 3,
+  name: 'Luis Pérez',
+  email: 'luis@correo.com',
+  role: 'OWNER',
+  phone: null,
+};
+const CUSTOMER: Account = {
+  id: 7,
+  name: 'Ana Rojas',
+  email: 'ana@correo.com',
+  role: 'CUSTOMER',
+  phone: null,
+};
+const ADMIN: Account = {
+  id: 1,
+  name: 'Administrador',
+  email: 'admin@pedidos.com',
+  role: 'ADMIN',
+  phone: null,
+};
 
 describe('auth guards', () => {
   let session: SessionStore;

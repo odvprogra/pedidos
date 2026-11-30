@@ -4,6 +4,7 @@ import {
   ElementRef,
   afterNextRender,
   computed,
+  inject,
   input,
   output,
   viewChild,
@@ -32,12 +33,13 @@ const STYLES: Record<ConfirmTone, { panel: string; confirm: string }> = {
 
 @Component({
   selector: 'app-confirm-panel',
-  host: { class: '@container block' },
+  host: { class: '@container block', '(keydown.escape)': 'cancelled.emit()' },
   imports: [SecondaryButton],
   templateUrl: './confirm-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfirmPanel {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly cancelButton = viewChild.required<ElementRef<HTMLButtonElement>>('cancelButton');
 
   readonly panelId = input.required<string>();
@@ -53,7 +55,10 @@ export class ConfirmPanel {
   protected readonly style = computed(() => STYLES[this.tone()]);
 
   constructor() {
-    afterNextRender(() => this.cancelButton().nativeElement.focus());
+    afterNextRender(() => {
+      const preferred = this.host.nativeElement.querySelector<HTMLElement>('[data-confirm-focus]');
+      (preferred ?? this.cancelButton().nativeElement).focus();
+    });
   }
 
   protected confirm(): void {

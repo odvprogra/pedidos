@@ -56,16 +56,23 @@ La sesión es una cookie `SESSION` (`HttpOnly`, `SameSite=Lax`) que vence a los 
 actividad ([ADR-0008](../adr/0008-autenticacion-con-sesion-y-roles.md)). El frontend nunca ve ni
 guarda credenciales.
 
-| Operación      | Ruta                         | Acceso     | Respuesta                                     |
-| -------------- | ---------------------------- | ---------- | --------------------------------------------- |
-| Registrarse    | `POST /api/v1/auth/register` | Público    | `201` + `Location: /api/v1/auth/me` + usuario |
-| Iniciar sesión | `POST /api/v1/auth/login`    | Público    | `200` + usuario                               |
-| Cerrar sesión  | `POST /api/v1/auth/logout`   | Con sesión | `204`                                         |
-| Usuario actual | `GET /api/v1/auth/me`        | Con sesión | `200` + usuario                               |
+| Operación        | Ruta                         | Acceso     | Respuesta                                     |
+| ---------------- | ---------------------------- | ---------- | --------------------------------------------- |
+| Registrarse      | `POST /api/v1/auth/register` | Público    | `201` + `Location: /api/v1/auth/me` + usuario |
+| Iniciar sesión   | `POST /api/v1/auth/login`    | Público    | `200` + usuario                               |
+| Cerrar sesión    | `POST /api/v1/auth/logout`   | Con sesión | `204`                                         |
+| Usuario actual   | `GET /api/v1/auth/me`        | Con sesión | `200` + usuario                               |
+| Guardar teléfono | `PUT /api/v1/auth/me/phone`  | Cliente    | `200` + usuario                               |
 
 ```json
-{ "id": 7, "name": "Ana Rojas", "email": "ana@correo.com", "role": "CUSTOMER" }
+{ "id": 7, "name": "Ana Rojas", "email": "ana@correo.com", "role": "CUSTOMER", "phone": "+59171234567" }
 ```
+
+- `phone` es `null` hasta que el cliente lo guarda; el registro no lo pide. Guardarlo recibe
+  `{"phone": "+591 712-34567"}`: falta o en blanco, o con más de 30 caracteres, responde `400` con
+  el campo `phone`. Se guarda sin espacios, guiones, puntos ni paréntesis, y lo que queda tiene que
+  ser de 7 a 15 dígitos con un `+` opcional adelante; si no, `422` con `identity.invalid_phone`. Un
+  dueño o un admin reciben `403` con `access_denied`.
 
 - El registro recibe nombre, correo, contraseña y rol, y acepta los roles `CUSTOMER` y `OWNER`; otro
   rol responde `400`. Las cuentas `ADMIN` solo se crean por configuración.
@@ -388,7 +395,11 @@ lo retira en el local. Después sigue sus pedidos y puede cancelar uno mientras 
 | Seguir los cambios  | `GET /api/v1/orders/events`         | Cliente | `200` + un stream `text/event-stream`               |
 
 ```json
-{ "restaurantId": 4, "items": [{ "productId": 10, "quantity": 2 }, { "productId": 12, "quantity": 1 }] }
+{
+  "restaurantId": 4,
+  "items": [{ "productId": 10, "quantity": 2 }, { "productId": 12, "quantity": 1 }],
+  "note": "Sin cebolla"
+}
 ```
 
 ```json
@@ -396,7 +407,12 @@ lo retira en el local. Después sigue sus pedidos y puede cancelar uno mientras 
   "id": 42,
   "restaurantId": 4,
   "restaurantName": "La Casona",
+  "restaurantAddress": "Calle Sucre 245",
+  "customerName": "Ana Rojas",
+  "customerPhone": "+59171234567",
+  "note": "Sin cebolla",
   "status": "PLACED",
+  "rejectionReason": null,
   "total": 100.50,
   "placedAt": "2026-11-08T15:00:00Z",
   "updatedAt": "2026-11-08T15:00:00Z",
@@ -407,15 +423,18 @@ lo retira en el local. Después sigue sus pedidos y puede cancelar uno mientras 
 }
 ```
 
-- El body trae el restaurante y, por cada producto, su id y la cantidad. Cualquier otro campo, como un
-  precio, un total o un cliente, se ignora: los precios salen del menú y el cliente, de la sesión.
+- El body trae el restaurante, por cada producto su id y la cantidad, y `note`, opcional y de hasta
+  200 caracteres. Cualquier otro campo, como un precio, un total, un cliente o un teléfono, se
+  ignora: los precios salen del menú, y el cliente, su nombre y su teléfono, de la cuenta de la
+  sesión.
 - Si falta `restaurantId` o `items`, si un ítem es `null` o le falta `productId` o `quantity`,
   responde `400` con `validation_failed` y el campo en `errors[].field` (`items[0].quantity`). Un
-  valor que no es número también responde `400`.
+  valor que no es número también responde `400`. Una nota de más de 200 caracteres responde `400`
+  con el campo `note`; una en blanco se guarda como `null`.
 - Las reglas del pedido responden `422` con el código de
   [modelo-de-datos.md](../modelo-de-datos.md#confirmar-un-pedido): `order.empty`,
-  `order.invalid_quantity`, `order.duplicate_product`, `order.restaurant_unavailable` y
-  `order.product_unavailable`. Una lista vacía o una cantidad fuera de 1 a 99 son reglas del pedido,
+  `order.invalid_quantity`, `order.duplicate_product`, `order.phone_required` (la cuenta todavía no
+  tiene teléfono), `order.restaurant_unavailable` y `order.product_unavailable`. Una lista vacía o una cantidad fuera de 1 a 99 son reglas del pedido,
   no del formato. Se revisan en ese orden y responde la primera que falla; ante cualquiera, no se
   guarda nada.
 - Un restaurante que no existe, está suspendido o está cerrado responde lo mismo,
@@ -423,7 +442,10 @@ lo retira en el local. Después sigue sus pedidos y puede cancelar uno mientras 
   `order.product_unavailable`. El mensaje no dice cuál de los casos fue.
 - El pedido nace en `PLACED`, con `placedAt` y `updatedAt` iguales y en UTC. Cada línea copia el
   nombre y el precio que el producto tiene al confirmar, y `subtotal` y `total` los calcula el
-  backend.
+  backend. También copia el nombre y el teléfono de la cuenta y el nombre y la dirección del
+  restaurante: cambiarlos después no cambia el pedido.
+- `rejectionReason` es `null` salvo en un pedido rechazado. `customerPhone` puede venir en `null`
+  en los pedidos confirmados antes de que el teléfono fuera obligatorio.
 - Un dueño o un admin reciben `403` con `access_denied` en todas las rutas de esta tabla. El
   `Location` apunta a `GET /api/v1/orders/{id}`.
 
@@ -468,6 +490,10 @@ El dueño recibe los pedidos de su restaurante y los lleva hasta que el cliente 
 - Cada acción hace una sola transición: aceptar y rechazar desde `PLACED`, empezar a preparar desde
   `ACCEPTED`, marcar listo desde `IN_PREPARATION` y entregar desde `READY`. En cualquier otro estado, también si el cliente ya canceló o
   si la acción se repite, responde `409` con `order.invalid_transition` y el pedido no cambia.
+- Rechazar recibe el motivo: `{"reason": "TOO_BUSY"}`, uno de `OUT_OF_STOCK`, `CLOSING` o
+  `TOO_BUSY` ([modelo-de-datos.md](../modelo-de-datos.md#estados)). Sin motivo responde `400` con el
+  campo `reason`, y un motivo que no está en la lista o un body que no se puede leer, `400` con
+  `validation_failed`. El pedido rechazado vuelve con `rejectionReason`.
 - Un pedido que no existe responde `404` con `order.not_found`; uno de otro restaurante, `403` con
   `order.not_owner`. Si el dueño todavía no registró su restaurante, todas responden `404` con
   `restaurant.not_found`, antes de mirar el pedido, igual que `/mine`.

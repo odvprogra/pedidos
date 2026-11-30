@@ -29,12 +29,22 @@ interface Identified {
 
 let accounts = 0;
 
-export async function registerAccount(name: string, role: Role): Promise<Account> {
+export const CUSTOMER_PHONE = '71234567';
+
+export async function registerAccount(
+  name: string,
+  role: Role,
+  options: { phone?: string | null } = {},
+): Promise<Account> {
   accounts += 1;
   const email = `${name.split(' ')[0].toLowerCase()}.${Date.now()}.${accounts}@e2e.test`;
   const password = 'clave-e2e-2026';
   const api = await Api.start();
   await api.post('/api/v1/auth/register', { name, email, password, role });
+  const phone = options.phone === undefined && role === 'CUSTOMER' ? CUSTOMER_PHONE : options.phone;
+  if (phone) {
+    await api.put('/api/v1/auth/me/phone', { phone });
+  }
   return { name, email, password, api };
 }
 
@@ -78,6 +88,7 @@ export async function placeOrder(
   customer: Account,
   restaurant: Restaurant,
   quantities: Record<string, number>,
+  note?: string,
 ): Promise<number> {
   const items = Object.entries(quantities).map(([product, quantity]) => ({
     productId: restaurant.products[product],
@@ -86,6 +97,7 @@ export async function placeOrder(
   const order = await customer.api.post<Identified>('/api/v1/orders', {
     restaurantId: restaurant.id,
     items,
+    note,
   });
   return order.id;
 }

@@ -263,7 +263,7 @@ class AccountControllerTest {
     }
 
     private static Account account(Long id, String name, String email, Role role, boolean suspended) {
-        return new Account(id, name, email, "hashed:secreta123", role, suspended, NOW);
+        return new Account(id, name, email, "hashed:secreta123", role, null, suspended, NOW);
     }
 
     @Test

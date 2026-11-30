@@ -3,9 +3,28 @@
   [attr.aria-labelledby]="headingId()"
 >
   <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:contents">
-    <h3 class="font-extrabold wrap-anywhere lg:order-1" [id]="headingId()">
-      Pedido #{{ order().id }} · {{ order().restaurantName }}
-    </h3>
+    <div class="min-w-0 lg:order-1">
+      <h3 class="font-extrabold wrap-anywhere" [id]="headingId()">
+        Pedido #{{ order().id }} · {{ order().restaurantName }}
+      </h3>
+      <p class="flex min-w-0 items-center gap-1.5 text-sm text-muted" data-customer>
+        <svg
+          aria-hidden="true"
+          class="size-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.25"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        </svg>
+        <span class="sr-only">Cliente: </span>
+        <span class="line-clamp-2 wrap-anywhere">{{ order().customerName }}</span>
+      </p>
+    </div>
     <span class="lg:order-5">
       <app-order-status-badge size="sm" data-status [status]="order().status" />
     </span>

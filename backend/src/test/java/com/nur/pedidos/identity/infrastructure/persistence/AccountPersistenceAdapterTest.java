@@ -94,6 +94,23 @@ class AccountPersistenceAdapterTest {
     }
 
     @Test
+    void savesThePhoneOfAnAccountThatStartedWithoutOne() {
+        Account account = adapter.save(register("ana@correo.com"));
+        assertThat(adapter.findById(account.getId()))
+                .get()
+                .extracting(Account::getPhone)
+                .isNull();
+        account.changePhone("+591 712-34567");
+
+        adapter.save(account);
+
+        assertThat(adapter.findById(account.getId()))
+                .get()
+                .extracting(Account::getPhone)
+                .isEqualTo("+59171234567");
+    }
+
+    @Test
     void listsAPageOfAccountsInRegistrationOrder() {
         adapter.save(register("ana@correo.com"));
         Account luis = register("luis@correo.com");

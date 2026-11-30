@@ -66,6 +66,15 @@ describe('unauthorizedInterceptor', () => {
     expect(error?.status).toBe(401);
   });
 
+  it('sends the account to log in again when it saves the phone with an expired session', async () => {
+    session.signIn(ANA);
+
+    await request('/api/v1/auth/me/phone', 401);
+
+    expect(session.status()).toBe('anonymous');
+    expect(router.url).toBe('/ingresar?returnUrl=%2Fpedidos&sessionExpired=true');
+  });
+
   it('sends a visitor without a session to log in without saying a session expired', async () => {
     session.clear();
 
@@ -95,18 +104,20 @@ describe('unauthorizedInterceptor', () => {
     expect(router.url).toBe('/ingresar?returnUrl=%2Fpedidos&sessionExpired=true');
   });
 
-  it.each(['/api/v1/auth/me', '/api/v1/auth/login', '/api/v1/auth/logout'])(
-    'leaves the 401 of %s to the caller',
-    async (url) => {
-      session.signIn(ANA);
+  it.each([
+    '/api/v1/auth/me',
+    '/api/v1/auth/login',
+    '/api/v1/auth/register',
+    '/api/v1/auth/logout',
+  ])('leaves the 401 of %s to the caller', async (url) => {
+    session.signIn(ANA);
 
-      const error = await request(url, 401);
+    const error = await request(url, 401);
 
-      expect(session.account()).toEqual(ANA);
-      expect(router.url).toBe('/pedidos');
-      expect(error?.status).toBe(401);
-    },
-  );
+    expect(session.account()).toEqual(ANA);
+    expect(router.url).toBe('/pedidos');
+    expect(error?.status).toBe(401);
+  });
 
   it.each([403, 404, 500])('keeps the session when a request fails with %i', async (status) => {
     session.signIn(ANA);

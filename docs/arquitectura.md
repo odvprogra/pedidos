@@ -33,6 +33,7 @@ com.nur.pedidos
 │   │   └── exception/      Errores de negocio del módulo
 │   ├── application/        Un caso de uso por clase + commands
 │   └── infrastructure/
+│       ├── events/         Publica los cambios de un pedido para los canales en vivo
 │       ├── persistence/    @Entity, repositorios Spring Data y adaptadores de los puertos
 │       ├── security/       El hash de contraseñas y el adaptador de sesiones, que delega en shared
 │       ├── startup/        Lo que corre al arrancar la aplicación (el primer admin)
@@ -103,7 +104,7 @@ El menú público usa el mismo puerto: `RestaurantDirectory.ensureVisible(restau
 `GetVisibleRestaurantUseCase` y deja pasar su `RestaurantNotFoundException` si el restaurante no
 existe o está suspendido. Así la regla de visibilidad vive en `restaurant` (`Restaurant.isVisible()`)
 y `catalog` no lee ni repite el estado del restaurante. La única copia es la consulta paginada del
-listado (`findAllBySuspendedFalse`), que la traduce a SQL porque una página no se puede filtrar en
+listado (`visibleMatching` en `RestaurantPersistenceAdapter`), que la traduce a SQL porque una página no se puede filtrar en
 memoria: si la regla cambia, cambian las dos juntas.
 
 `order` tiene dos puertos propios. `RestaurantDirectory.restaurantTakingOrders(restaurantId)` lo
@@ -206,12 +207,13 @@ src/app/
         └── models/       Interfaces y tipos
 ```
 
-| Feature prevista   | Contenido                                                |
+| Feature            | Contenido                                                |
 | ------------------ | -------------------------------------------------------- |
 | `auth`             | Registro e inicio de sesión                              |
 | `restaurants`      | Explorar restaurantes y ver su menú                      |
 | `cart`             | Carrito y confirmación del pedido                        |
 | `orders`           | Historial y estado de los pedidos del cliente            |
+| `account`          | Datos de la cuenta, teléfono del cliente y salida        |
 | `restaurant-admin` | Panel del restaurante: datos, catálogo, pedidos          |
 | `admin`            | Panel del administrador: cuentas, restaurantes y pedidos |
 

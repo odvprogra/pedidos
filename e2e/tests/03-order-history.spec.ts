@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { moveOrder, openRestaurant, placeOrder, registerAccount } from '../support/seed';
 import { logIn, money } from '../support/ui';
 
@@ -15,13 +15,13 @@ test('E2E 03 · a customer finds an order in the history and reads its detail', 
   await logIn(page, customer);
   await page.getByRole('link', { name: 'Mis pedidos' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Mis pedidos' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Pedido #\d+ de Pollos Kiki/ })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: `de ${restaurant.name},` })).toHaveCount(2);
   await expect(
-    page.getByRole('link', { name: `Pedido #${older} de Pollos Kiki, Pendiente` }),
+    page.getByRole('link', { name: `Pedido #${older} de ${restaurant.name}, Pendiente` }),
   ).toBeVisible();
 
   await page
-    .getByRole('link', { name: `Pedido #${orderId} de Pollos Kiki, En preparación` })
+    .getByRole('link', { name: `Pedido #${orderId} de ${restaurant.name}, En preparación` })
     .click();
 
   await expect(page).toHaveURL(new RegExp(`/pedidos/${orderId}$`));

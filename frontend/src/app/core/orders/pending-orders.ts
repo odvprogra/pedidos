@@ -74,5 +74,6 @@ export class PendingOrders {
     this.listening = new Subscription();
     this.listening.add(connection.messages$.subscribe(() => this.refresh()));
     this.listening.add(connection.reconnected$.subscribe(() => this.refresh()));
+    this.listening.add(connection.refused$.subscribe(() => this.refresh()));
   }
 }

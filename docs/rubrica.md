@@ -11,13 +11,15 @@ correrlo en la defensa. La estrategia general está en
 
 Con Docker encendido. Ningún bloque depende de datos cargados a mano.
 
-El proyecto conserva solo los tests que nombra esta página, más `ArchitectureTest`, que verifica las
-capas del backend.
+Esta página nombra los tests que prueban el checklist. Además están los de lo que se agregó después
+(pedidos en vivo, datos de contacto, búsqueda, filtros y navegación), que también corren con estos
+comandos y están al final de [mapa-de-tests.md](mapa-de-tests.md#además-de-la-rúbrica), y
+`ArchitectureTest`, que verifica las capas del backend.
 
 | Qué                               | Dónde       | Comando                     | Cantidad  |
 | --------------------------------- | ----------- | --------------------------- | --------- |
-| Unitarios e integración (backend) | `backend/`  | `./mvnw verify`             | 750 tests |
-| Unitarios y páginas (frontend)    | `frontend/` | `npm test -- --watch=false` | 453 specs |
+| Unitarios e integración (backend) | `backend/`  | `./mvnw verify`             | 749 tests |
+| Unitarios y páginas (frontend)    | `frontend/` | `npm test -- --watch=false` | 472 specs |
 | E2E en Chrome                     | `e2e/`      | `npm test`                  | 21 tests  |
 
 En Windows con PowerShell, `.\mvnw.cmd` en lugar de `./mvnw`.
@@ -107,9 +109,9 @@ Lo que el enunciado pide fuera del checklist:
 | 4   | Se utilizan asserts correctamente                        | AssertJ en el backend (`assertThat`, `assertThatThrownBy` con el código del error) y `expect` de Vitest en el frontend. Una conducta por test, con preparación, acción y verificación separadas                                                                                     |
 | 5   | Se utilizan mocks o stubs cuando corresponde             | Fakes en memoria de los puertos (`InMemoryOrderRepository`, `InMemoryProductCatalog`, `FakePasswordHasher`), `@MockitoBean` del caso de uso en los `*ControllerTest`, mock del caso de uso del otro módulo en `ProductCatalogAdapterTest`, y `HttpTestingController` en las páginas |
 | 6   | Existen casos positivos y negativos                      | Cada caso de uso tiene el camino feliz y sus rechazos: `PlaceOrderUseCaseTest#savesTheOrderOfTheCustomerAtTheTimeOfTheClock` y `#refusesTheWholeOrderWhenOneProductIsSoldOut`; `OrderTest` con `validTransitions` e `invalidTransitions`                                            |
-| 7   | Existen tests de integración                             | `AuthFlowTest`, `CatalogFlowTest`, `OrderFlowTest`, `RestaurantSuspensionFlowTest`, `OrderLockingTest`, `RestaurantLockingTest` (aplicación completa por HTTP) y los `*PersistenceAdapterTest`                                                                                      |
+| 7   | Existen tests de integración                             | `AuthFlowTest`, `CatalogFlowTest`, `OrderFlowTest`, `RestaurantSuspensionFlowTest`, `OrderLiveUpdatesTest`, `OrderLockingTest`, `RestaurantLockingTest`, `AccountLockingTest` (aplicación completa con PostgreSQL) y los `*PersistenceAdapterTest`                                  |
 | 8   | Los tests de integración usan un entorno controlado      | Testcontainers levanta un PostgreSQL 17 vacío y Flyway crea el esquema (`TestcontainersConfiguration`). Cada test registra sus cuentas y arma sus datos por la API o por el adaptador                                                                                               |
-| 9   | Se prueba persistencia de información                    | Los cinco `*PersistenceAdapterTest`, más `AuthFlowTest#storesTheRegisteredAccountWithItsPasswordHashed`, que lee la fila de `accounts`, y `SecuritySessionsTest` para las sesiones                                                                                                  |
+| 9   | Se prueba persistencia de información                    | Los cinco `*PersistenceAdapterTest`, más `AuthFlowTest#storesTheRegisteredAccountWithItsPasswordHashed`, que lee la fila de `accounts`, y `AuthFlowTest#closesEveryOpenSessionOfASuspendedAccount`, que cuenta las filas de `spring_session`                                        |
 | 10  | Se prueban endpoints de la API                           | Los `*ControllerTest` de la rúbrica (estados HTTP, validación, permisos y Problem Details) y los `*FlowTest`, que llaman a la API real con cookie de sesión y CSRF                                                                                                                  |
 | 11  | Se prueba autenticación y autorización                   | `AuthFlowTest`, `SecurityConfigTest`, `OrderFlowTest#aVisitorWithoutSessionCannotOrderNorReadOrders`, `OrderFlowTest#aCustomerCannotChangeTheStatusOfTheirOwnOrder`, `auth-guards.spec.ts`, `unauthorized-interceptor.spec.ts`                                                      |
 | 12  | Existen pruebas E2E automatizadas                        | 21 tests de Playwright en `e2e/tests/` ([ADR-0013](adr/0013-pruebas-e2e-con-playwright.md))                                                                                                                                                                                         |
@@ -157,3 +159,10 @@ Lo que el enunciado pide fuera del checklist:
 | E2E 03 · Historial             | `03-order-history.spec.ts`  | 2: encuentra el pedido y lee productos, total y estado; no ve el pedido de otro cliente                                               |
 | E2E 04 · Validación de carrito | `04-cart-rules.spec.ts`     | 4: pregunta antes de mezclar dos restaurantes; reemplaza si el cliente acepta; agotado y cerrado; carrito vacío                       |
 | E2E 05 · Control de acceso     | `05-access-control.spec.ts` | 6: sin sesión; cliente y dueño fuera de paneles ajenos; el admin entra y ve los pedidos; el cliente no cambia el estado ni por la API |
+
+Además de los cinco flujos del enunciado, 4 tests más:
+
+| Flujo                      | Archivo                    | Tests                                                                                                                  |
+| -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| E2E 06 · Pedidos en vivo   | `06-live-orders.spec.ts`   | 2: el dueño y el cliente ven cada paso sin recargar; el dueño ve una cancelación sin recargar                          |
+| E2E 07 · Datos de contacto | `07-order-contact.spec.ts` | 2: el dueño ve a quién entregar y rechaza con un motivo que el cliente lee; el cliente guarda su teléfono en su cuenta |

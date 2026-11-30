@@ -13,7 +13,7 @@ const NOTES = [
   { frequency: 1318.5, start: 0.16 },
 ];
 const NOTE_SECONDS = 0.35;
-const RESUME_TIMEOUT_MS = 300;
+const RESUME_TIMEOUT_MS = 1500;
 
 @Injectable({ providedIn: 'root' })
 export class NewOrderChime {

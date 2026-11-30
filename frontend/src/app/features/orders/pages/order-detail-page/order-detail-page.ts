@@ -39,7 +39,7 @@ import { formatDateTime } from '@shared/utils/format-date-time';
 import { formatPrice } from '@shared/utils/format-price';
 import { OrderChange } from '@shared/utils/order-status';
 import { parseId } from '@shared/utils/parse-id';
-import { Subscription } from 'rxjs';
+import { Subscription, merge } from 'rxjs';
 import { OrderProgress } from '../../components/order-progress/order-progress';
 import { OrderApi } from '../../data-access/order-api';
 import {
@@ -109,6 +109,7 @@ export class OrderDetailPage {
   private request: Subscription | null = null;
   private quietRequest: Subscription | null = null;
   private loads = 0;
+  private stale = false;
 
   readonly id = input.required<string>();
 
@@ -155,7 +156,9 @@ export class OrderDetailPage {
       untracked(() => this.load(id, this.loads > 0 || this.arrivedFromAnotherPage));
     });
     this.live.messages$.pipe(takeUntilDestroyed()).subscribe((change) => this.hear(change));
-    this.live.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => this.followUp());
+    merge(this.live.reconnected$, this.live.refused$)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.followUp());
     inject(DestroyRef).onDestroy(() => {
       this.request?.unsubscribe();
       this.quietRequest?.unsubscribe();
@@ -195,6 +198,7 @@ export class OrderDetailPage {
     this.focusAfterRender(() => this.cancelButton());
     this.request = this.orderApi.cancel(order.id).subscribe({
       next: (cancelled) => {
+        this.quietRequest?.unsubscribe();
         this.cancelling.set(false);
         this.state.set({ status: 'ready', order: cancelled });
         this.notice.show('success', `Cancelaste el pedido #${cancelled.id}.`);
@@ -210,6 +214,7 @@ export class OrderDetailPage {
           this.show({ status: 'missing' }, true);
         } else {
           this.notice.show('danger', describeOrderError(problem));
+          this.catchUp();
         }
       },
     });
@@ -217,11 +222,11 @@ export class OrderDetailPage {
 
   private hear(change: OrderChange): void {
     const state = this.state();
-    if (
-      state.status === 'ready' &&
-      state.order.id === change.orderId &&
-      state.order.status !== change.status
-    ) {
+    if (state.status !== 'ready') {
+      this.stale ||= change.orderId === parseId(this.id());
+      return;
+    }
+    if (state.order.id === change.orderId && state.order.status !== change.status) {
       this.followUp();
     }
   }
@@ -229,14 +234,20 @@ export class OrderDetailPage {
   private followUp(): void {
     const state = this.state();
     if (state.status !== 'ready' || this.cancelling()) {
+      this.stale = true;
       return;
     }
+    this.stale = false;
     const focusWasOnCancel = this.focusIsOnCancel();
     this.quietRequest?.unsubscribe();
     this.quietRequest = this.orderApi.get(state.order.id).subscribe({
       next: (order) => {
+        if (this.cancelling()) {
+          this.stale = true;
+          return;
+        }
         const shown = this.state();
-        if (shown.status !== 'ready' || shown.order.id !== order.id || this.cancelling()) {
+        if (shown.status !== 'ready' || shown.order.id !== order.id) {
           return;
         }
         this.state.set({ status: 'ready', order });
@@ -254,7 +265,14 @@ export class OrderDetailPage {
           this.focusAfterRender(() => this.heading());
         }
       },
+      error: () => (this.stale = true),
     });
+  }
+
+  private catchUp(): void {
+    if (this.stale) {
+      this.followUp();
+    }
   }
 
   private focusIsOnCancel(): boolean {
@@ -264,6 +282,7 @@ export class OrderDetailPage {
 
   private load(idText: string, moveFocus: boolean, retrying = false): void {
     this.loads += 1;
+    this.stale = false;
     this.quietRequest?.unsubscribe();
     this.retrying.set(retrying);
     this.request?.unsubscribe();
@@ -279,7 +298,10 @@ export class OrderDetailPage {
       this.state.set({ status: 'loading' });
     }
     this.request = this.orderApi.get(id).subscribe({
-      next: (order) => this.show({ status: 'ready', order }, moveFocus),
+      next: (order) => {
+        this.show({ status: 'ready', order }, moveFocus);
+        this.catchUp();
+      },
       error: (error: unknown) => {
         const problem = toProblemDetails(error);
         this.show(

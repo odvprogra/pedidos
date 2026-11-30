@@ -79,8 +79,12 @@ es imagen. E2E: el dueño sube el logo y el cliente lo ve.
 
 ## 2. Pedidos en vivo
 
-**Hoy.** El dueño ve los pedidos nuevos cuando aprieta "Actualizar". El cliente ve el cambio de
-estado cuando recarga el detalle. En un local con la cocina llena, un pedido puede esperar minutos
+**Hecho (2026-11-26).** El tablero del dueño y el detalle del cliente se actualizan solos
+([ADR-0015](adr/0015-pedidos-en-vivo-con-server-sent-events.md)). Sigue en una sola instancia: falta
+`LISTEN/NOTIFY` para repartir los eventos entre varias.
+
+**Antes.** El dueño veía los pedidos nuevos cuando apretaba "Actualizar". El cliente veía el cambio de
+estado cuando recargaba el detalle. En un local con la cocina llena, un pedido puede esperar minutos
 sin que nadie lo vea.
 
 **Decisión: Server-Sent Events, no WebSocket.** Las dos tecnologías mantienen una conexión abierta,
@@ -243,9 +247,9 @@ WhatsApp al compartir un enlace es el mismo para todas las rutas: `<title>Pedido
 
 La paginación ya existe en todas las listas que crecen (restaurantes públicos, pedidos del cliente,
 del dueño y del admin, cuentas y restaurantes del admin), con `page` y `size` hasta 100. El menú de
-un restaurante no se pagina y está bien así: es corto y se lee entero. Lo que falta ajustar:
+un restaurante no se pagina y está bien así: es corto y se lee entero. Lo que se decidió ajustar:
 
-- **"En curso" del dueño deja de paginarse.** Son los pedidos que la cocina tiene que ver todos a la
+- **"En curso" del dueño deja de paginarse (hecho, 2026-11-26).** Son los pedidos que la cocina tiene que ver todos a la
   vez y su cantidad está acotada por lo que el local puede preparar. Con pedidos en vivo, una lista
   paginada por desplazamiento corre los pedidos de página mientras el dueño la mira. Se muestra
   entera, agrupada en columnas por estado (Pendiente, Aceptado, En preparación, Listo). "Terminados"
@@ -286,8 +290,7 @@ no se agreguen analíticas que usen cookies.
 ## 12. Crecimiento
 
 Después de tener usuarios: app instalable (PWA) y notificaciones push para el dueño con la pestaña
-cerrada, reseñas del cliente después de retirar el pedido, restaurantes favoritos, "Pedir de nuevo"
-desde el historial, reportes para el dueño (ventas por día, productos más pedidos) y, recién
+cerrada, reseñas del cliente después de retirar el pedido, restaurantes favoritos, reportes para el dueño (ventas por día, productos más pedidos) y, recién
 entonces, pagos en línea y envío.
 
 ## Orden de trabajo

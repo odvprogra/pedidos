@@ -459,6 +459,36 @@ describe('OrderListPage', () => {
       httpTesting.expectNone((candidate) => candidate.url === LIST_URL);
     });
 
+    it('loads the list again when an order changes while it loads', async () => {
+      await hear(43, 'ACCEPTED');
+      await respond(pageOf([NEWEST]));
+      await respond(pageOf([{ ...NEWEST, status: 'ACCEPTED' }]));
+
+      expect(page().querySelector('li [data-status]')?.textContent?.trim()).toBe('Aceptado');
+    });
+
+    it('asks for the list again when the server refuses the live channel', async () => {
+      await respond(pageOf([NEWEST]));
+
+      source().refuse();
+      await fixture.whenStable();
+      await respond(pageOf([{ ...NEWEST, status: 'READY' }]));
+
+      expect(page().querySelector('li [data-status]')?.textContent?.trim()).toBe('Listo');
+    });
+
+    it('keeps the list it has when the news cannot load', async () => {
+      await respond(pageOf([NEWEST]));
+
+      await hear(43, 'ACCEPTED');
+      httpTesting
+        .expectOne((candidate) => candidate.url === LIST_URL)
+        .flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+
+      expect(page().querySelector('li [data-status]')?.textContent?.trim()).toBe('Pendiente');
+    });
+
     it('loads the list again when it reconnects', async () => {
       await respond(pageOf([NEWEST]));
       source().connect();

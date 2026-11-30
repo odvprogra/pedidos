@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/fixtures';
 import { openRestaurant, placeOrder, registerAccount } from '../support/seed';
 import { logIn } from '../support/ui';
 

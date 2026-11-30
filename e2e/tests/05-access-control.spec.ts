@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { ADMIN } from '../support/environment';
+import { expect, test } from '../support/fixtures';
 import { openRestaurant, placeOrder, registerAccount } from '../support/seed';
 import { logIn } from '../support/ui';
 
@@ -64,12 +64,12 @@ test('E2E 05 · the admin sees the orders of every restaurant of the platform', 
 
   await expect(page).toHaveURL(/\/admin\/pedidos$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Pedidos' })).toBeVisible();
-  const newest = page.getByRole('article', { name: `Pedido #${second} · Kiosko Azul` });
+  const newest = page.getByRole('article', { name: `Pedido #${second} · ${kiosko.name}` });
   await expect(newest).toContainText('5 × Empanada');
   await expect(newest.locator('[data-status]')).toHaveText('Pendiente');
-  await expect(page.getByRole('article', { name: `Pedido #${first} · Casa Grande` })).toContainText(
-    '2 × Sopa de maní',
-  );
+  await expect(
+    page.getByRole('article', { name: `Pedido #${first} · ${casona.name}` }),
+  ).toContainText('2 × Sopa de maní');
 });
 
 test('E2E 05 · a customer cannot change the status of an order, even through the API', async ({

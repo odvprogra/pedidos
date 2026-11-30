@@ -898,6 +898,57 @@ describe('OrdersPage', () => {
       expect(page().querySelector('[data-chime-blocked]')).toBeNull();
     });
 
+    it('loads the board again when the server refuses the live channel', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+
+      source().refuse();
+      await stable();
+      await respond(pageOf([order(44, 'PLACED'), order(43, 'PLACED')]));
+
+      expect(titles()).toEqual(['Pedido #43', 'Pedido #44']);
+    });
+
+    it('loads the news again after a step that fails when they arrived meanwhile', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+      await hear(44, 'PLACED');
+      const news = expectList(IN_PROGRESS);
+      button('Aceptar', card(43)).click();
+      await stable();
+
+      news.flush(pageOf([order(44, 'PLACED'), order(43, 'PLACED')]));
+      await stable();
+      expect(titles()).toEqual(['Pedido #43']);
+      fail(`${ORDERS_URL}/43/accept`, 500);
+      await stable();
+      await respond(pageOf([order(44, 'PLACED'), order(43, 'PLACED')]));
+
+      expect(titles()).toEqual(['Pedido #43', 'Pedido #44']);
+    });
+
+    it('keeps the board it has when the news cannot load', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+
+      await hear(44, 'PLACED');
+      expectList(IN_PROGRESS).flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await stable();
+
+      expect(titles()).toEqual(['Pedido #43']);
+    });
+
+    it('loads the board only once when the owner asks for the news that could not load', async () => {
+      await respond(pageOf([order(43, 'PLACED')]));
+      await hear(44, 'PLACED');
+      expectList(IN_PROGRESS).flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await stable();
+
+      button('Actualizar').click();
+      await stable();
+      await respond(pageOf([order(44, 'PLACED'), order(43, 'PLACED')]));
+
+      expect(titles()).toEqual(['Pedido #43', 'Pedido #44']);
+      httpTesting.expectNone(ACTIVE_URL);
+    });
+
     it('loads the board again when it reconnects', async () => {
       await respond(pageOf([order(43, 'PLACED')]));
       source().connect();

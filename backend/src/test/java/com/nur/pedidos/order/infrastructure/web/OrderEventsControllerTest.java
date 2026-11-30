@@ -154,6 +154,18 @@ class OrderEventsControllerTest {
     }
 
     @Test
+    void closesEveryConnectionWhenTheServerStops() throws Exception {
+        when(getOwnRestaurantId.execute(OWNER)).thenReturn(LA_CASONA);
+        MvcResult ownerStream = open(RESTAURANT_EVENTS, "OWNER", OWNER);
+        MvcResult customerStream = open(CUSTOMER_EVENTS, "CUSTOMER", CUSTOMER);
+
+        streams.closeAll();
+
+        assertThat(ownerStream.getAsyncResult(1000)).isNull();
+        assertThat(customerStream.getAsyncResult(1000)).isNull();
+    }
+
+    @Test
     void anOwnerWithoutARestaurantGetsNotFound() throws Exception {
         when(getOwnRestaurantId.execute(OWNER)).thenThrow(new RestaurantNotFoundException());
 

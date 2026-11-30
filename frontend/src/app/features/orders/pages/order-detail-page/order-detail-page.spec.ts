@@ -583,6 +583,98 @@ describe('OrderDetailPage', () => {
       httpTesting.expectNone(ORDER_URL);
     });
 
+    it('loads the order again when it changes while it loads', async () => {
+      await open('42');
+      await hear(43, 'READY');
+      await hear(42, 'ACCEPTED');
+      httpTesting.expectOne(ORDER_URL).flush(PENDING);
+      await fixture.whenStable();
+      await followUpWith(ACCEPTED);
+
+      expect(status()).toBe('Aceptado');
+    });
+
+    it('loads the order again when it changes while a cancellation that fails is on its way', async () => {
+      await openWith(PENDING);
+      await confirmCancellation();
+
+      await hear(42, 'ACCEPTED');
+      httpTesting.expectNone(ORDER_URL);
+      httpTesting
+        .expectOne(CANCEL_URL)
+        .flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+      await followUpWith(ACCEPTED);
+
+      expect(status()).toBe('Aceptado');
+    });
+
+    it('loads the order again when the news arrive during a cancellation that fails', async () => {
+      await openWith(PENDING);
+      await hear(42, 'ACCEPTED');
+      const news = httpTesting.expectOne(ORDER_URL);
+      await confirmCancellation();
+
+      news.flush(ACCEPTED);
+      await fixture.whenStable();
+      expect(status()).toBe('Pendiente');
+      httpTesting
+        .expectOne(CANCEL_URL)
+        .flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+      await followUpWith(ACCEPTED);
+
+      expect(status()).toBe('Aceptado');
+    });
+
+    it('forgets the news it was waiting for once the order is cancelled', async () => {
+      await openWith(PENDING);
+      source().refuse();
+      const news = httpTesting.expectOne(ORDER_URL);
+      await confirmCancellation();
+
+      httpTesting.expectOne(CANCEL_URL).flush(CANCELLED);
+      await fixture.whenStable();
+
+      expect(news.cancelled).toBe(true);
+      expect(status()).toBe('Cancelado');
+    });
+
+    it('loads the order again when it changes while it retries', async () => {
+      await open('42');
+      httpTesting.expectOne(ORDER_URL).flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+      requireButton('Reintentar').click();
+      await fixture.whenStable();
+
+      await hear(42, 'ACCEPTED');
+      httpTesting.expectOne(ORDER_URL).flush(PENDING);
+      await fixture.whenStable();
+      await followUpWith(ACCEPTED);
+
+      expect(status()).toBe('Aceptado');
+    });
+
+    it('asks for the order again when the server refuses the live channel', async () => {
+      await openWith(PENDING);
+
+      source().refuse();
+      await fixture.whenStable();
+      await followUpWith(ACCEPTED);
+
+      expect(status()).toBe('Aceptado');
+    });
+
+    it('keeps the order it has when the news cannot load', async () => {
+      await openWith(PENDING);
+
+      await hear(42, 'ACCEPTED');
+      httpTesting.expectOne(ORDER_URL).flush({ status: 500 }, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+
+      expect(status()).toBe('Pendiente');
+    });
+
     it('loads the order again when it reconnects', async () => {
       await openWith(PENDING);
       source().connect();

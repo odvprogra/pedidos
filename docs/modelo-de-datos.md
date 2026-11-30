@@ -331,8 +331,8 @@ sus pedidos terminados. Para ese caso queda propuesto, sin crear, un índice
 `orders_restaurant_id_status_idx` sobre `(restaurant_id, status)` que reemplace al de una columna, en
 una migración nueva.
 
-La lista del admin (`order by placed_at desc, id desc`, sin filtro) recorre todos los pedidos de la
-plataforma y no lleva un índice propio: la tabla es chica y la usa una sola persona. Si crece, un
+La lista del admin (`order by placed_at desc, id desc`, con el estado como filtro opcional) recorre
+todos los pedidos de la plataforma y no lleva un índice propio: la tabla es chica y la usa una sola persona. Si crece, un
 índice sobre `(placed_at desc, id desc)` entra en una migración nueva.
 
 ## Referencias entre módulos

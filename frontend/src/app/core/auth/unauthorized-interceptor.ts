@@ -6,13 +6,17 @@ import { LOG_IN_PATH } from './auth-paths';
 import { AUTH_URL } from './session-api';
 import { SessionStore } from './session-store';
 
+const ANSWERED_BY_THE_CALLER = ['me', 'login', 'register', 'logout'].map(
+  (path) => `${AUTH_URL}/${path}`,
+);
+
 export const unauthorizedInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);
   const router = inject(Router);
 
   return next(request).pipe(
     catchError((error: unknown) => {
-      if (isUnauthorized(error) && !request.url.startsWith(`${AUTH_URL}/`)) {
+      if (isUnauthorized(error) && !ANSWERED_BY_THE_CALLER.includes(request.url)) {
         sendToLogIn(session, router);
       }
       return throwError(() => error);

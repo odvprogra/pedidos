@@ -32,7 +32,7 @@ import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { NoticeSlot } from '@shared/ui/sticky-notice/notice-slot';
 import { StickyNotice } from '@shared/ui/sticky-notice/sticky-notice';
 import { OrderChange } from '@shared/utils/order-status';
-import { Subscription, forkJoin } from 'rxjs';
+import { Subscription, forkJoin, merge } from 'rxjs';
 import { OrderRow } from '../../components/order-row/order-row';
 import { MenuApi } from '../../data-access/menu-api';
 import { OrderApi } from '../../data-access/order-api';
@@ -84,6 +84,7 @@ export class OrderListPage implements OnInit {
   );
   private requestedPage = 0;
   private quietRequest: Subscription | null = null;
+  private stale = false;
 
   protected readonly live = inject(ServerEvents).follow<OrderChange>(
     this.orderApi.eventsUrl,
@@ -105,7 +106,9 @@ export class OrderListPage implements OnInit {
 
   constructor() {
     this.live.messages$.pipe(takeUntilDestroyed()).subscribe((change) => this.hear(change));
-    this.live.reconnected$.pipe(takeUntilDestroyed()).subscribe(() => this.reloadQuietly(null));
+    merge(this.live.reconnected$, this.live.refused$)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.reloadQuietly(null));
     this.destroyRef.onDestroy(() => this.quietRequest?.unsubscribe());
   }
 
@@ -183,8 +186,12 @@ export class OrderListPage implements OnInit {
   }
 
   private hear(change: OrderChange): void {
+    if (this.loading()) {
+      this.stale = true;
+      return;
+    }
     const result = this.result();
-    if (!result || this.loading()) {
+    if (!result) {
       return;
     }
     const shown = result.items.find((order) => order.id === change.orderId);
@@ -194,9 +201,14 @@ export class OrderListPage implements OnInit {
   }
 
   private reloadQuietly(change: OrderChange | null): void {
-    if (this.loading() || this.problem() !== null) {
+    if (this.loading()) {
+      this.stale = true;
       return;
     }
+    if (this.problem() !== null) {
+      return;
+    }
+    this.stale = false;
     const focusWasInList = this.focusIsInList();
     this.quietRequest?.unsubscribe();
     this.quietRequest = this.orderApi.list(this.requestedPage, PAGE_SIZE).subscribe({
@@ -220,12 +232,14 @@ export class OrderListPage implements OnInit {
           this.announcer.announce(liveChangeMessage(changed));
         }
       },
+      error: () => undefined,
     });
   }
 
   private load(page: number, moveFocus: boolean, retrying = false): void {
     this.quietRequest?.unsubscribe();
     this.requestedPage = page;
+    this.stale = false;
     this.retrying.set(retrying);
     this.loading.set(true);
     if (!retrying) {
@@ -246,6 +260,9 @@ export class OrderListPage implements OnInit {
           this.retrying.set(false);
           if (moveFocus) {
             this.focusHeading();
+          }
+          if (this.stale) {
+            this.reloadQuietly(null);
           }
         },
         error: (error: unknown) => {

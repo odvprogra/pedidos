@@ -59,6 +59,11 @@ class AccountPersistenceAdapter implements AccountRepository {
     }
 
     @Override
+    public Optional<Account> findByIdForUpdate(Long id) {
+        return jpaRepository.findForUpdateById(id).map(AccountEntity::toDomain);
+    }
+
+    @Override
     public PageResult<Account> findPageInRegistrationOrder(AccountSearch search, int page, int size) {
         Page<AccountEntity> entities =
                 jpaRepository.findAll(matching(search), PageRequest.of(page, size, Sort.by("id")));

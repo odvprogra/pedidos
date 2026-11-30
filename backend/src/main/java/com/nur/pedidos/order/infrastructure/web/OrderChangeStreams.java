@@ -8,6 +8,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -49,10 +52,16 @@ class OrderChangeStreams {
         byCustomer.values().forEach(emitters -> sendToAll(emitters, heartbeat));
     }
 
+    @EventListener(ContextClosedEvent.class)
+    public void closeAll() {
+        Stream.of(byRestaurant, byCustomer)
+                .flatMap(streams -> streams.values().stream())
+                .forEach(emitters -> emitters.forEach(emitter -> close(emitters, emitter)));
+    }
+
     private SseEmitter open(Map<Long, Set<SseEmitter>> streams, Long key) {
         SseEmitter emitter = new SseEmitter(LIFETIME.toMillis());
-        Set<SseEmitter> emitters = streams.computeIfAbsent(key, ignored -> ConcurrentHashMap.newKeySet());
-        emitters.add(emitter);
+        Set<SseEmitter> emitters = register(streams, key, emitter);
         Runnable forget = () -> forget(streams, key, emitter);
         emitter.onCompletion(forget);
         emitter.onTimeout(emitter::complete);
@@ -67,6 +76,14 @@ class OrderChangeStreams {
         return emitter;
     }
 
+    private Set<SseEmitter> register(Map<Long, Set<SseEmitter>> streams, Long key, SseEmitter emitter) {
+        return streams.compute(key, (ignored, registered) -> {
+            Set<SseEmitter> emitters = registered == null ? ConcurrentHashMap.newKeySet() : registered;
+            emitters.add(emitter);
+            return emitters;
+        });
+    }
+
     private void sendToAll(Set<SseEmitter> emitters, Supplier<SseEventBuilder> event) {
         emitters.forEach(emitter -> send(emitters, emitter, event.get()));
     }
@@ -75,6 +92,14 @@ class OrderChangeStreams {
         try {
             emitter.send(event);
         } catch (IOException | IllegalStateException e) {
+            emitters.remove(emitter);
+        }
+    }
+
+    private void close(Set<SseEmitter> emitters, SseEmitter emitter) {
+        try {
+            emitter.complete();
+        } catch (IllegalStateException e) {
             emitters.remove(emitter);
         }
     }

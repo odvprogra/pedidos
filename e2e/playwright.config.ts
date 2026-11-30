@@ -21,6 +21,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     channel: 'chrome',
+    launchOptions: { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] },
     baseURL: FRONTEND_URL,
     locale: 'es-BO',
     trace: 'retain-on-failure',
@@ -37,6 +38,7 @@ export default defineConfig({
         PORT: String(BACKEND_PORT),
         ADMIN_EMAIL: ADMIN.email,
         ADMIN_PASSWORD: ADMIN.password,
+        SPRING_DEVTOOLS_RESTART_ENABLED: 'false',
       },
       timeout: 240_000,
       reuseExistingServer: false,

@@ -13,10 +13,11 @@ const CLOSED = 2;
 export class LiveConnection<T> {
   private readonly messages = new Subject<T>();
   private readonly reopenings = new Subject<boolean>();
+  private readonly refusals = new Subject<void>();
   private readonly connected = signal(false);
   private readonly interrupted = signal(false);
   private source: EventSource | null = null;
-  private hasOpened = false;
+  private firstTry = true;
   private failures = 0;
   private graceTimer: ReturnType<typeof setTimeout> | null = null;
   private reopenTimer: ReturnType<typeof setTimeout> | null = null;
@@ -24,6 +25,7 @@ export class LiveConnection<T> {
 
   readonly messages$: Observable<T> = this.messages.asObservable();
   readonly reconnected$: Observable<boolean> = this.reopenings.asObservable();
+  readonly refused$: Observable<void> = this.refusals.asObservable();
   readonly state = computed<LiveState>(() => {
     if (this.connected()) {
       return 'live';
@@ -46,6 +48,7 @@ export class LiveConnection<T> {
     this.source = null;
     this.messages.complete();
     this.reopenings.complete();
+    this.refusals.complete();
   }
 
   private open(): void {
@@ -67,16 +70,17 @@ export class LiveConnection<T> {
     this.failures = 0;
     this.connected.set(true);
     this.interrupted.set(false);
-    if (this.hasOpened) {
+    if (!this.firstTry) {
       this.reopenings.next(wasInterrupted);
     }
-    this.hasOpened = true;
+    this.firstTry = false;
   }
 
   private failed(source: EventSource): void {
     if (this.closed) {
       return;
     }
+    this.firstTry = false;
     this.connected.set(false);
     this.graceTimer ??= setTimeout(() => this.interrupted.set(true), INTERRUPTION_GRACE_MS);
     if (source.readyState === CLOSED) {
@@ -87,6 +91,7 @@ export class LiveConnection<T> {
         this.reopenTimer = null;
         this.open();
       }, delay);
+      this.refusals.next();
     }
   }
 

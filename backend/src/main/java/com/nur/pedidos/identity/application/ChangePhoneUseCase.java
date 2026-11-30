@@ -15,8 +15,9 @@ public class ChangePhoneUseCase {
 
     @Transactional
     public Account execute(Long accountId, String phone) {
-        Account account =
-                accountRepository.findById(accountId).orElseThrow(() -> new AccountNotFoundException(accountId));
+        Account account = accountRepository
+                .findByIdForUpdate(accountId)
+                .orElseThrow(() -> new AccountNotFoundException(accountId));
         account.changePhone(phone);
         return accountRepository.save(account);
     }

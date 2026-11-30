@@ -84,14 +84,14 @@ backend/src/main/java/com/nur/pedidos/<modulo>/
 
 ## 5. Tests
 
-| Pieza             | Test                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| Modelo            | Unitario puro: cada regla, el camino feliz y cada forma de romperla                            |
-| Caso de uso       | Unitario con un fake en memoria del puerto (`InMemoryXxxRepository`), incluida la pertenencia  |
-| Controller        | `@WebMvcTest` + `@Import(SecurityConfig.class)` + `MockMvcTester`: ver abajo                   |
-| Adaptador         | `@DataJpaTest` + Testcontainers: guardar, buscar y cada consulta propia                        |
-| Migración         | En el test del adaptador: cada restricción que respalda una regla                              |
-| Tarea al arrancar | Unitario con un mock del caso de uso: qué hace con cada configuración (`FirstAdminRunnerTest`) |
+| Pieza             | Test                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Modelo            | Unitario puro: cada regla, el camino feliz y cada forma de romperla                           |
+| Caso de uso       | Unitario con un fake en memoria del puerto (`InMemoryXxxRepository`), incluida la pertenencia |
+| Controller        | `@WebMvcTest` + `@Import(SecurityConfig.class)` + `MockMvcTester`: ver abajo                  |
+| Adaptador         | `@DataJpaTest` + Testcontainers: guardar, buscar y cada consulta propia                       |
+| Migración         | En el test del adaptador: cada restricción que respalda una regla                             |
+| Tarea al arrancar | Unitario con un mock del caso de uso: qué hace con cada configuración                         |
 
 En el test del controller, cada endpoint protegido tiene sin sesión (`401` con `unauthenticated`),
 el rol incorrecto (`403` con `access_denied`, con `@ParameterizedTest`) y el rol correcto, además de

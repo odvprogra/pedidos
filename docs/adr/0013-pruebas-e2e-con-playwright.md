@@ -1,6 +1,6 @@
 # 0013. Las pruebas E2E usan Playwright desde una carpeta propia
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-10
 
 ## Contexto
@@ -21,9 +21,11 @@ su propio `package.json`. `npm test` en `e2e/`:
 
 1. Levanta la base de Docker si hace falta y recrea una base vacía `pedidos_e2e`.
 2. Arranca el backend contra esa base en el puerto 8090, con un admin propio, y el frontend con
-   `ng serve` en el 4210, con un proxy hacia el 8090. No reusa servidores ya levantados.
+   `ng serve` en el 4210, con un proxy hacia el 8090. No reusa servidores ya levantados. El backend
+   arranca con el reinicio de devtools apagado, para que no se caiga si un editor compila mientras
+   tanto.
 3. Corre los tests uno detrás de otro en el Chrome instalado (`channel: 'chrome'`), sin descargar
-   navegadores.
+   navegadores. Ese Chrome solo resuelve `localhost`: las pruebas no dependen de internet.
 
 Cada test arma sus datos por la API (cuentas, restaurante, menú, pedidos) y recién después usa la
 interfaz para lo que prueba. Los selectores son los de un usuario: rol y nombre accesible

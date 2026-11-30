@@ -1,6 +1,6 @@
 # 0015. Los cambios de los pedidos llegan en vivo con Server-Sent Events
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-11-25
 
 ## Contexto
@@ -22,7 +22,7 @@ Vamos a enviar los cambios con Server-Sent Events, con `SseEmitter` de Spring MV
 - Cada caso de uso que crea o cambia un pedido publica un `OrderChange` (id del pedido, restaurante,
   cliente y estado) por el puerto `OrderChangePublisher` del dominio de `order`, después de
   guardarlo. Su adaptador lo pasa al `ApplicationEventPublisher` de Spring.
-- `OrderChangeStreams`, en `order.infrastructure.live`, guarda las conexiones abiertas por
+- `OrderChangeStreams`, en `order.infrastructure.web`, guarda las conexiones abiertas por
   restaurante y por cliente, y escucha el evento con
   `@TransactionalEventListener(phase = AFTER_COMMIT)`: un cambio que se deshace nunca se anuncia.
 - Dos canales: `GET /api/v1/restaurants/mine/orders/events` (rol `OWNER`, los pedidos de su
@@ -30,8 +30,14 @@ Vamos a enviar los cambios con Server-Sent Events, con `SseEmitter` de Spring MV
   `event: order` con `{"orderId": 42, "status": "ACCEPTED"}`.
 - El mensaje no lleva el pedido. El frontend lo vuelve a pedir por la API de siempre, con la misma
   autorización y la misma forma de los datos.
-- No se guardan eventos para repetirlos. Al conectarse o reconectarse, el frontend recarga lo que
-  muestra.
+- No se guardan eventos para repetirlos. Al reconectarse, o al conectarse después de un intento
+  fallido, el frontend recarga lo que muestra.
+- Si el servidor rechaza la conexión, el frontend también recarga, por la API de siempre. Así una
+  sesión vencida responde `401` y la app lleva al ingreso, en lugar de reintentar sin fin.
+- Al apagarse, el backend termina todas las conexiones (`ContextClosedEvent`), y el apagado ordenado
+  no espera por ellas.
+- El backend usa hilos virtuales (`spring.threads.virtual.enabled`), así una conexión abierta no
+  ocupa un hilo del servidor.
 - Cada 25 segundos se envía un comentario para que los proxies no corten la conexión por
   inactividad y para descubrir las conexiones muertas. Una conexión dura hasta 30 minutos; después el
   navegador se reconecta solo.
@@ -58,7 +64,10 @@ canales.
   común: viaja con la cookie de sesión, pasa por `SecurityConfig` y se prueba con `MockMvc`. No hay
   dependencias nuevas. El dominio solo conoce un puerto, así que los casos de uso se prueban con un
   fake que registra lo publicado.
-- **Negativas:** cada pestaña abierta mantiene una conexión. Un proxy delante del backend tiene que
-  desactivar el buffering en esas rutas. Los eventos que pasan mientras el navegador está
-  desconectado se pierden, y por eso el frontend recarga al reconectarse. Mientras haya una sola
-  instancia, escalar horizontalmente exige primero el paso a `LISTEN/NOTIFY`.
+- **Negativas:** cada pestaña abierta mantiene una conexión, y la del dueño dos (el tablero y el
+  contador del header). Con HTTP/1.1 el navegador permite seis por servidor: con tres pestañas del
+  dueño la app se queda esperando. Suspender una cuenta o cerrar su sesión no corta el canal que ya
+  estaba abierto, que sigue recibiendo el id y el estado hasta que termina. Un proxy delante del
+  backend tiene que desactivar el buffering en esas rutas. Los eventos que pasan mientras el
+  navegador está desconectado se pierden, y por eso el frontend recarga al reconectarse. Mientras
+  haya una sola instancia, escalar horizontalmente exige primero el paso a `LISTEN/NOTIFY`.

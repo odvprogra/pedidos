@@ -63,6 +63,16 @@ describe('PendingOrders', () => {
     expect(pending.count()).toBe(2);
   });
 
+  it('counts again when the server refuses the channel, so an expired session shows', () => {
+    pending.watch();
+    answer(3);
+
+    events.latest(EVENTS_URL).refuse();
+
+    answer(3);
+    expect(pending.count()).toBe(3);
+  });
+
   it('watches only once however many times it is asked', () => {
     pending.watch();
     pending.watch();

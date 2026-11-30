@@ -8,6 +8,7 @@ import com.nur.pedidos.shared.domain.model.PageResult;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -38,9 +39,14 @@ class InMemoryAccountRepository implements AccountRepository {
     }
 
     @Override
+    public Optional<Account> findByIdForUpdate(Long id) {
+        return findById(id);
+    }
+
+    @Override
     public PageResult<Account> findPageInRegistrationOrder(AccountSearch search, int page, int size) {
         List<Account> matching = accounts.values().stream()
-                .filter(search::matches)
+                .filter(account -> matches(search, account))
                 .sorted(Comparator.comparing(Account::getId))
                 .toList();
         List<Account> items =
@@ -67,5 +73,17 @@ class InMemoryAccountRepository implements AccountRepository {
 
     int count() {
         return accounts.size();
+    }
+
+    private static boolean matches(AccountSearch search, Account account) {
+        return (search.role() == null || search.role() == account.getRole())
+                && (!search.onlySuspended() || account.isSuspended())
+                && (search.text() == null
+                        || containsIgnoringCase(account.getName(), search.text())
+                        || containsIgnoringCase(account.getEmail(), search.text()));
+    }
+
+    private static boolean containsIgnoringCase(String value, String text) {
+        return value.toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT));
     }
 }

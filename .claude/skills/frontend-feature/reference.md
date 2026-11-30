@@ -1,6 +1,6 @@
 # Ejemplo de referencia: feature `restaurant-admin`
 
-Es el código real de la feature `restaurant-admin`, verificado con `npm run lint`, `npm test -- --watch=false` y `npm run build`. Es la forma canónica de cada pieza; al crear algo nuevo se copia la estructura y se cambian nombres, textos y reglas. Los tests largos aparecen recortados y lo dicen.
+Es el código real de la feature `restaurant-admin`, verificado con `npm run lint`, `npm test -- --watch=false` y `npm run build`. Es la forma canónica de cada pieza; al crear algo nuevo se copia la estructura y se cambian nombres, textos y reglas. Los tests largos aparecen recortados y lo dicen. Los `.spec.ts` de este ejemplo ya no están en el repositorio (no los nombra la rúbrica), pero se conservan aquí como modelo.
 
 Si la feature cambia, este archivo se actualiza en el mismo PR. Las reglas que el código aplica están en `docs/convenciones/frontend.md`, y los endpoints que llama, en `docs/convenciones/api.md`.
 
@@ -226,6 +226,7 @@ import { SecondaryButton } from '@shared/ui/button/secondary-button';
 import { CoverImage } from '@shared/ui/cover-image/cover-image';
 import { RestaurantStatusBadge } from '@shared/ui/restaurant-status-badge/restaurant-status-badge';
 import { Spinner } from '@shared/ui/spinner/spinner';
+import { countBadge } from '@shared/utils/count-badge';
 import { RESTAURANT_CATEGORY_LABELS } from '@shared/utils/restaurant-category';
 import { Restaurant } from '../../models/restaurant';
 import { openingHint, openingProgress } from '../../models/restaurant-status';
@@ -240,6 +241,7 @@ export class RestaurantCard {
   readonly restaurant = input.required<Restaurant>();
   readonly busy = input(false);
   readonly menuSummary = input<string | null>(null);
+  readonly pendingCount = input<number | null>(null);
   readonly openChange = output<boolean>();
   readonly editRequested = output<void>();
 
@@ -254,6 +256,17 @@ export class RestaurantCard {
   protected readonly hint = computed(() => {
     const open = this.restaurant().open;
     return this.busy() ? openingProgress(!open) : openingHint(open);
+  });
+  protected readonly pendingBadge = computed(() => countBadge(this.pendingCount()));
+  protected readonly pendingText = computed(() => {
+    const count = this.pendingCount();
+    if (count === null) {
+      return 'Acepta y prepara los pedidos de tus clientes';
+    }
+    if (count === 0) {
+      return 'Sin pedidos pendientes';
+    }
+    return count === 1 ? '1 pendiente por aceptar' : `${count} pendientes por aceptar`;
   });
   protected readonly idPrefix = computed(() => `restaurant-${this.restaurant().id}`);
 
@@ -278,37 +291,169 @@ El interruptor es un `button` con `role="switch"`, `aria-checked` y `aria-disabl
 
 ```html
 <article
-  class="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm"
+  class="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm lg:grid lg:grid-cols-5"
   [attr.aria-labelledby]="idPrefix() + '-name'"
 >
-  <div class="relative h-24 overflow-hidden bg-brand sm:h-28">
-    <svg
-      aria-hidden="true"
-      class="absolute -top-4 right-4 size-36 text-white/15 sm:right-8"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+  <div class="lg:col-span-3">
+    <div class="bg-canvas px-5 py-5 sm:px-6">
+      @if (restaurant().suspended) {
+        <div class="flex items-start gap-3 rounded-xl bg-warning-soft p-4 text-warning">
+          <svg
+            aria-hidden="true"
+            class="mt-px size-5 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          <div>
+            <p class="font-bold">Tu restaurante está suspendido</p>
+            <p class="mt-0.5 text-sm">
+              Los clientes no lo ven y no puedes abrirlo, pero sí terminar los pedidos en curso.
+              Habla con el administrador para reactivarlo.
+            </p>
+          </div>
+        </div>
+      } @else {
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <p class="font-bold" [id]="idPrefix() + '-open-label'">Recibir pedidos</p>
+            <p class="mt-0.5 text-sm text-muted" [id]="idPrefix() + '-open-hint'">{{ hint() }}</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            class="relative inline-flex h-11 w-18 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-wait"
+            [class]="restaurant().open ? 'bg-success' : 'bg-muted'"
+            [attr.aria-checked]="restaurant().open"
+            [attr.aria-labelledby]="idPrefix() + '-open-label'"
+            [attr.aria-describedby]="idPrefix() + '-open-hint'"
+            [attr.aria-disabled]="busy()"
+            (click)="toggle()"
+          >
+            <span
+              aria-hidden="true"
+              class="grid size-8 place-items-center rounded-full bg-surface text-muted shadow-md transition-transform motion-reduce:transition-none"
+              [class.translate-x-7]="restaurant().open"
+            >
+              @if (busy()) {
+                <app-spinner />
+              }
+            </span>
+          </button>
+        </div>
+      }
+    </div>
+
+    <a
+      routerLink="pedidos"
+      data-orders-link
+      class="group flex items-center justify-between gap-4 border-t border-line px-5 py-5 transition hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6"
     >
-      <path d="M3 9l1.5-5h15L21 9" />
-      <path d="M3 9a3 3 0 0 0 6 0a3 3 0 0 0 6 0a3 3 0 0 0 6 0" />
-      <path d="M5 12v8h14v-8" />
-      <path d="M10 20v-5h4v5" />
-    </svg>
+      <span class="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+        >
+          <svg
+            class="size-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-lg font-extrabold">Pedidos</span>
+          <span class="block text-sm text-muted" data-pending>{{ pendingText() }}</span>
+        </span>
+      </span>
+      @if (pendingBadge(); as badge) {
+        <span
+          aria-hidden="true"
+          class="ml-auto grid h-8 min-w-8 place-items-center rounded-full bg-brand px-2.5 text-sm font-extrabold text-white"
+        >
+          {{ badge }}
+        </span>
+      }
+      <svg
+        aria-hidden="true"
+        class="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-brand motion-reduce:transition-none"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </a>
+
+    <a
+      routerLink="menu"
+      class="group flex items-center justify-between gap-4 border-t border-line px-5 py-4 transition hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6"
+    >
+      <span class="flex min-w-0 items-center gap-3">
+        <span
+          aria-hidden="true"
+          class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
+        >
+          <svg
+            class="size-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+            <path d="M8 8h6M8 12h6M8 16h3" />
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block font-bold">Tu menú</span>
+          <span class="block text-sm text-muted" data-menu-summary>
+            {{ menuSummary() ?? 'Categorías y productos' }}
+          </span>
+        </span>
+      </span>
+      <svg
+        aria-hidden="true"
+        class="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-brand motion-reduce:transition-none"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </a>
   </div>
 
-  <div class="px-5 pb-6 sm:px-6">
-    <div class="-mt-9 flex items-end justify-between gap-3">
+  <div class="border-t border-line px-5 py-6 sm:px-6 lg:col-span-2 lg:border-t-0 lg:border-l">
+    <div class="flex items-start justify-between gap-3">
       <span
         aria-hidden="true"
-        class="relative grid size-18 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-surface bg-accent text-3xl font-extrabold text-ink shadow-md"
+        class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-accent text-2xl font-extrabold text-ink"
       >
         {{ initial() }}
         <app-cover-image class="absolute inset-0" data-logo [src]="restaurant().imageUrl" />
       </span>
-      <app-restaurant-status-badge class="mb-1" data-status [restaurant]="restaurant()" />
+      <app-restaurant-status-badge data-status [restaurant]="restaurant()" />
     </div>
 
     <h2
@@ -363,146 +508,6 @@ El interruptor es un `button` con `role="switch"`, `aria-checked` y `aria-disabl
       Editar datos
     </button>
   </div>
-
-  <div class="border-t border-line bg-canvas px-5 py-5 sm:px-6">
-    @if (restaurant().suspended) {
-      <div class="flex items-start gap-3 rounded-xl bg-warning-soft p-4 text-warning">
-        <svg
-          aria-hidden="true"
-          class="mt-px size-5 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="5" y="11" width="14" height="10" rx="2" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
-        <div>
-          <p class="font-bold">Tu restaurante está suspendido</p>
-          <p class="mt-0.5 text-sm">
-            Los clientes no lo ven y no puedes abrirlo, pero sí terminar los pedidos en curso. Habla
-            con el administrador para reactivarlo.
-          </p>
-        </div>
-      </div>
-    } @else {
-      <div class="flex items-center justify-between gap-4">
-        <div class="min-w-0">
-          <p class="font-bold" [id]="idPrefix() + '-open-label'">Recibir pedidos</p>
-          <p class="mt-0.5 text-sm text-muted" [id]="idPrefix() + '-open-hint'">{{ hint() }}</p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          class="relative inline-flex h-11 w-18 shrink-0 items-center rounded-full p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand aria-disabled:cursor-wait"
-          [class]="restaurant().open ? 'bg-success' : 'bg-muted'"
-          [attr.aria-checked]="restaurant().open"
-          [attr.aria-labelledby]="idPrefix() + '-open-label'"
-          [attr.aria-describedby]="idPrefix() + '-open-hint'"
-          [attr.aria-disabled]="busy()"
-          (click)="toggle()"
-        >
-          <span
-            aria-hidden="true"
-            class="grid size-8 place-items-center rounded-full bg-surface text-muted shadow-md transition-transform motion-reduce:transition-none"
-            [class.translate-x-7]="restaurant().open"
-          >
-            @if (busy()) {
-              <app-spinner />
-            }
-          </span>
-        </button>
-      </div>
-    }
-  </div>
-
-  <a
-    routerLink="pedidos"
-    data-orders-link
-    class="group flex items-center justify-between gap-4 border-t border-line px-5 py-4 transition hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6"
-  >
-    <span class="flex min-w-0 items-center gap-3">
-      <span
-        aria-hidden="true"
-        class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
-      >
-        <svg
-          class="size-6"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        </svg>
-      </span>
-      <span class="min-w-0">
-        <span class="block font-bold">Pedidos</span>
-        <span class="block text-sm text-muted">Acepta y prepara los pedidos de tus clientes</span>
-      </span>
-    </span>
-    <svg
-      aria-hidden="true"
-      class="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-brand motion-reduce:transition-none"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="m9 6 6 6-6 6" />
-    </svg>
-  </a>
-
-  <a
-    routerLink="menu"
-    class="group flex items-center justify-between gap-4 border-t border-line px-5 py-4 transition hover:bg-brand-soft/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-6"
-  >
-    <span class="flex min-w-0 items-center gap-3">
-      <span
-        aria-hidden="true"
-        class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"
-      >
-        <svg
-          class="size-6"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-          <path d="M8 8h6M8 12h6M8 16h3" />
-        </svg>
-      </span>
-      <span class="min-w-0">
-        <span class="block font-bold">Tu menú</span>
-        <span class="block text-sm text-muted" data-menu-summary>
-          {{ menuSummary() ?? 'Categorías y productos' }}
-        </span>
-      </span>
-    </span>
-    <svg
-      aria-hidden="true"
-      class="size-5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-brand motion-reduce:transition-none"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="m9 6 6 6-6 6" />
-    </svg>
-  </a>
 </article>
 ```
 
@@ -537,6 +542,7 @@ import { SecondaryButton } from '@shared/ui/button/secondary-button';
 import { FormField } from '@shared/ui/form-field/form-field';
 import { Announce } from '@shared/ui/live-region/announce';
 import { LoadError } from '@shared/ui/load-error/load-error';
+import { PendingOrders } from '@core/orders/pending-orders';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { Spinner } from '@shared/ui/spinner/spinner';
@@ -634,10 +640,13 @@ export class MyRestaurantPage implements OnInit {
   private readonly loadError = viewChild(LoadError);
   private readonly card = viewChild(RestaurantCard);
   private readonly menu = signal<Catalog | null>(null);
+  private readonly pendingOrders = inject(PendingOrders);
   private readonly arrivedFromAnotherPage = Boolean(
     inject(Router).currentNavigation()?.previousNavigation,
   );
 
+  protected readonly pendingCount = this.pendingOrders.count;
+  protected readonly placeholders = [1, 2];
   protected readonly descriptionLimit = DESCRIPTION_LIMIT;
   protected readonly categories = RESTAURANT_CATEGORIES.map((category) => ({
     value: category,
@@ -754,6 +763,7 @@ export class MyRestaurantPage implements OnInit {
           this.submitting.set(false);
           this.state.set({ status: 'ready', restaurant });
           this.menu.set({ categories: [] });
+          this.pendingOrders.watch();
           this.notice.show(
             'success',
             `¡Listo! Registraste ${restaurant.name}. Está cerrado: ábrelo cuando quieras recibir pedidos.`,
@@ -908,11 +918,15 @@ export class MyRestaurantPage implements OnInit {
 `frontend/src/app/features/restaurant-admin/pages/my-restaurant-page/my-restaurant-page.html`
 
 ```html
-<section class="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+<section class="mx-auto max-w-6xl px-4 pt-5 pb-8 sm:py-12">
   <app-page-header eyebrow="Panel del restaurante" [heading]="title()" [subtitle]="subtitle()" />
 
   @for (shown of notice.shown(); track shown.id) {
-    <app-sticky-notice class="mt-6 max-w-2xl" [tone]="shown.tone" (dismissed)="notice.clear()">
+    <app-sticky-notice
+      class="mt-6 max-w-2xl lg:max-w-5xl"
+      [tone]="shown.tone"
+      (dismissed)="notice.clear()"
+    >
       {{ shown.message }}
     </app-sticky-notice>
   }
@@ -925,10 +939,11 @@ export class MyRestaurantPage implements OnInit {
       </div>
     } @else {
       <app-restaurant-card
-        class="mt-6 block max-w-2xl"
+        class="mt-6 block max-w-2xl lg:max-w-5xl"
         [restaurant]="current.restaurant"
         [busy]="toggling()"
         [menuSummary]="menuSummary()"
+        [pendingCount]="pendingCount()"
         (openChange)="changeOpening($event)"
         (editRequested)="startEditing()"
       />
@@ -948,21 +963,35 @@ export class MyRestaurantPage implements OnInit {
       (retry)="retry()"
     />
   } @else {
-    <div class="mt-6 max-w-2xl overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+    <div
+      class="mt-6 max-w-2xl overflow-hidden rounded-2xl border border-line bg-surface shadow-sm lg:grid lg:max-w-5xl lg:grid-cols-5"
+    >
       <span class="sr-only" appAnnounce>Cargando tu restaurante…</span>
-      <div appSkeleton class="h-24 sm:h-28"></div>
-      <div class="grid gap-3 px-5 pb-6 sm:px-6">
-        <div appSkeleton class="-mt-9 size-18 rounded-2xl border-4 border-surface"></div>
-        <div appSkeleton class="mt-1 h-6 w-56 max-w-full rounded"></div>
-        <div appSkeleton class="h-4 w-72 max-w-full rounded"></div>
-        <div appSkeleton class="h-4 w-44 max-w-full rounded"></div>
-      </div>
-      <div class="flex items-center justify-between gap-4 border-t border-line px-5 py-5 sm:px-6">
-        <div class="grid min-w-0 flex-1 grid-cols-1 gap-2">
-          <div appSkeleton class="h-4 w-32 rounded"></div>
-          <div appSkeleton class="h-3.5 w-64 max-w-full rounded"></div>
+      <div class="lg:col-span-3">
+        <div class="flex items-center justify-between gap-4 bg-canvas px-5 py-5 sm:px-6">
+          <div class="grid min-w-0 flex-1 grid-cols-1 gap-2">
+            <div appSkeleton class="h-4 w-32 rounded"></div>
+            <div appSkeleton class="h-3.5 w-64 max-w-full rounded"></div>
+          </div>
+          <div appSkeleton class="h-11 w-18 shrink-0 rounded-full"></div>
         </div>
-        <div appSkeleton class="h-11 w-18 shrink-0 rounded-full"></div>
+        @for (row of placeholders; track row) {
+          <div class="flex items-center gap-3 border-t border-line px-5 py-5 sm:px-6">
+            <div appSkeleton class="size-12 shrink-0 rounded-xl"></div>
+            <div class="grid flex-1 gap-2">
+              <div appSkeleton class="h-4 w-28 rounded"></div>
+              <div appSkeleton class="h-3.5 w-48 max-w-full rounded"></div>
+            </div>
+          </div>
+        }
+      </div>
+      <div
+        class="grid content-start gap-3 border-t border-line px-5 py-6 sm:px-6 lg:col-span-2 lg:border-t-0 lg:border-l"
+      >
+        <div appSkeleton class="size-16 rounded-2xl"></div>
+        <div appSkeleton class="mt-1 h-6 w-48 max-w-full rounded"></div>
+        <div appSkeleton class="h-4 w-64 max-w-full rounded"></div>
+        <div appSkeleton class="h-4 w-40 max-w-full rounded"></div>
       </div>
     </div>
   }

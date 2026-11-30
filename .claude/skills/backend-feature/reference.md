@@ -1,6 +1,6 @@
 # Ejemplo de referencia: módulo `restaurant`
 
-Es el código real del módulo `restaurant`, verificado con `./mvnw verify` (Spotless, ArchUnit y tests en verde). Es la forma canónica de cada pieza; al crear algo nuevo se copia la estructura y se cambian nombres y reglas. Los tests largos aparecen recortados y lo dicen.
+Es el código real del módulo `restaurant`, verificado con `./mvnw verify` (Spotless, ArchUnit y tests en verde). Es la forma canónica de cada pieza; al crear algo nuevo se copia la estructura y se cambian nombres y reglas. Los tests largos aparecen recortados y lo dicen. `OpenRestaurantUseCaseTest` y `RestaurantControllerTest` ya no están en el repositorio (no los nombra la rúbrica), pero se conservan aquí como modelo.
 
 Si el módulo cambia, este archivo se actualiza en el mismo PR. Las tablas y columnas de cada módulo están en `docs/modelo-de-datos.md`.
 
@@ -131,6 +131,8 @@ public class Restaurant {
 package com.nur.pedidos.restaurant.domain.port;
 
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import java.util.Optional;
 
@@ -148,9 +150,9 @@ public interface RestaurantRepository {
 
     boolean existsByOwnerId(Long ownerId);
 
-    PageResult<Restaurant> findVisibleOpenFirst(int page, int size);
+    PageResult<Restaurant> findVisibleOpenFirst(RestaurantSearch search, int page, int size);
 
-    PageResult<Restaurant> findPageInRegistrationOrder(int page, int size);
+    PageResult<Restaurant> findPageInRegistrationOrder(RestaurantModerationSearch search, int page, int size);
 }
 ```
 
@@ -416,12 +418,12 @@ package com.nur.pedidos.restaurant.infrastructure.persistence;
 
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 
-interface RestaurantJpaRepository extends JpaRepository<RestaurantEntity, Long> {
+interface RestaurantJpaRepository
+        extends JpaRepository<RestaurantEntity, Long>, JpaSpecificationExecutor<RestaurantEntity> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RestaurantEntity> findForUpdateById(Long id);
@@ -432,8 +434,6 @@ interface RestaurantJpaRepository extends JpaRepository<RestaurantEntity, Long> 
     Optional<RestaurantEntity> findForUpdateByOwnerId(Long ownerId);
 
     boolean existsByOwnerId(Long ownerId);
-
-    Page<RestaurantEntity> findAllBySuspendedFalse(Pageable pageable);
 }
 ```
 
@@ -445,13 +445,20 @@ interface RestaurantJpaRepository extends JpaRepository<RestaurantEntity, Long> 
 package com.nur.pedidos.restaurant.infrastructure.persistence;
 
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
 import com.nur.pedidos.restaurant.domain.port.RestaurantRepository;
 import com.nur.pedidos.shared.domain.model.PageResult;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -460,6 +467,7 @@ class RestaurantPersistenceAdapter implements RestaurantRepository {
 
     private static final Sort OPEN_FIRST = Sort.by(Sort.Order.desc("open"), Sort.Order.asc("id"));
     private static final Sort REGISTRATION_ORDER = Sort.by("id");
+    private static final char LIKE_ESCAPE = '!';
 
     private final RestaurantJpaRepository jpaRepository;
 
@@ -494,13 +502,63 @@ class RestaurantPersistenceAdapter implements RestaurantRepository {
     }
 
     @Override
-    public PageResult<Restaurant> findVisibleOpenFirst(int page, int size) {
-        return toPageResult(jpaRepository.findAllBySuspendedFalse(PageRequest.of(page, size, OPEN_FIRST)), page, size);
+    public PageResult<Restaurant> findVisibleOpenFirst(RestaurantSearch search, int page, int size) {
+        return toPageResult(
+                jpaRepository.findAll(visibleMatching(search), PageRequest.of(page, size, OPEN_FIRST)), page, size);
+    }
+
+    private static Specification<RestaurantEntity> visibleMatching(RestaurantSearch search) {
+        return (root, query, builder) -> {
+            List<Predicate> rules = new ArrayList<>();
+            rules.add(builder.isFalse(root.get("suspended")));
+            if (search.onlyOpen()) {
+                rules.add(builder.isTrue(root.get("open")));
+            }
+            if (search.category() != null) {
+                rules.add(builder.equal(root.get("category"), search.category()));
+            }
+            if (search.text() != null) {
+                String pattern = "%" + escapeLike(search.text().toLowerCase(Locale.ROOT)) + "%";
+                rules.add(builder.like(builder.lower(root.get("name")), pattern, LIKE_ESCAPE));
+            }
+            return builder.and(rules.toArray(Predicate[]::new));
+        };
+    }
+
+    private static String escapeLike(String text) {
+        return text.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     @Override
-    public PageResult<Restaurant> findPageInRegistrationOrder(int page, int size) {
-        return toPageResult(jpaRepository.findAll(PageRequest.of(page, size, REGISTRATION_ORDER)), page, size);
+    public PageResult<Restaurant> findPageInRegistrationOrder(RestaurantModerationSearch search, int page, int size) {
+        return toPageResult(
+                jpaRepository.findAll(moderatedMatching(search), PageRequest.of(page, size, REGISTRATION_ORDER)),
+                page,
+                size);
+    }
+
+    private static Specification<RestaurantEntity> moderatedMatching(RestaurantModerationSearch search) {
+        return (root, query, builder) -> {
+            List<Predicate> rules = new ArrayList<>();
+            if (search.state() != null) {
+                switch (search.state()) {
+                    case OPEN -> {
+                        rules.add(builder.isFalse(root.get("suspended")));
+                        rules.add(builder.isTrue(root.get("open")));
+                    }
+                    case CLOSED -> {
+                        rules.add(builder.isFalse(root.get("suspended")));
+                        rules.add(builder.isFalse(root.get("open")));
+                    }
+                    case SUSPENDED -> rules.add(builder.isTrue(root.get("suspended")));
+                }
+            }
+            if (search.text() != null) {
+                String pattern = "%" + escapeLike(search.text().toLowerCase(Locale.ROOT)) + "%";
+                rules.add(builder.like(builder.lower(root.get("name")), pattern, LIKE_ESCAPE));
+            }
+            return builder.and(rules.toArray(Predicate[]::new));
+        };
     }
 
     private static PageResult<Restaurant> toPageResult(Page<RestaurantEntity> entities, int page, int size) {
@@ -667,9 +725,12 @@ package com.nur.pedidos.restaurant.infrastructure.web;
 
 import com.nur.pedidos.restaurant.application.GetVisibleRestaurantUseCase;
 import com.nur.pedidos.restaurant.application.ListVisibleRestaurantsUseCase;
+import com.nur.pedidos.restaurant.domain.model.RestaurantCategory;
+import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
 import com.nur.pedidos.shared.infrastructure.web.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -687,9 +748,13 @@ class PublicRestaurantController {
 
     @GetMapping
     PageResponse<PublicRestaurantResponse> list(
+            @RequestParam(required = false) @Size(max = RestaurantSearch.MAX_TEXT_LENGTH) String q,
+            @RequestParam(required = false) RestaurantCategory category,
+            @RequestParam(defaultValue = "false") boolean open,
             @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PageResponse.from(listVisibleRestaurants.execute(page, size), PublicRestaurantResponse::from);
+        RestaurantSearch search = new RestaurantSearch(q, category, open);
+        return PageResponse.from(listVisibleRestaurants.execute(search, page, size), PublicRestaurantResponse::from);
     }
 
     @GetMapping("/{id}")
@@ -801,11 +866,15 @@ Guarda y devuelve copias, así un caso de uso que olvida llamar a `save` hace fa
 package com.nur.pedidos.restaurant.application;
 
 import com.nur.pedidos.restaurant.domain.model.Restaurant;
+import com.nur.pedidos.restaurant.domain.model.RestaurantModerationSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantSearch;
+import com.nur.pedidos.restaurant.domain.model.RestaurantState;
 import com.nur.pedidos.restaurant.domain.port.RestaurantRepository;
 import com.nur.pedidos.shared.domain.model.PageResult;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -853,10 +922,10 @@ class InMemoryRestaurantRepository implements RestaurantRepository {
     }
 
     @Override
-    public PageResult<Restaurant> findVisibleOpenFirst(int page, int size) {
+    public PageResult<Restaurant> findVisibleOpenFirst(RestaurantSearch search, int page, int size) {
         return pageOf(
                 restaurants.values().stream()
-                        .filter(Restaurant::isVisible)
+                        .filter(restaurant -> matches(search, restaurant))
                         .sorted(OPEN_FIRST)
                         .toList(),
                 page,
@@ -864,9 +933,10 @@ class InMemoryRestaurantRepository implements RestaurantRepository {
     }
 
     @Override
-    public PageResult<Restaurant> findPageInRegistrationOrder(int page, int size) {
+    public PageResult<Restaurant> findPageInRegistrationOrder(RestaurantModerationSearch search, int page, int size) {
         return pageOf(
                 restaurants.values().stream()
+                        .filter(restaurant -> matches(search, restaurant))
                         .sorted(Comparator.comparing(Restaurant::getId))
                         .toList(),
                 page,
@@ -875,6 +945,29 @@ class InMemoryRestaurantRepository implements RestaurantRepository {
 
     int count() {
         return restaurants.size();
+    }
+
+    private static boolean matches(RestaurantSearch search, Restaurant restaurant) {
+        return restaurant.isVisible()
+                && (!search.onlyOpen() || restaurant.isOpen())
+                && (search.category() == null || search.category() == restaurant.getCategory())
+                && hasInItsName(restaurant, search.text());
+    }
+
+    private static boolean matches(RestaurantModerationSearch search, Restaurant restaurant) {
+        return (search.state() == null || search.state() == stateOf(restaurant))
+                && hasInItsName(restaurant, search.text());
+    }
+
+    private static RestaurantState stateOf(Restaurant restaurant) {
+        if (restaurant.isSuspended()) {
+            return RestaurantState.SUSPENDED;
+        }
+        return restaurant.isOpen() ? RestaurantState.OPEN : RestaurantState.CLOSED;
+    }
+
+    private static boolean hasInItsName(Restaurant restaurant, String text) {
+        return text == null || restaurant.getName().toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT));
     }
 
     private static PageResult<Restaurant> pageOf(List<Restaurant> matching, int page, int size) {

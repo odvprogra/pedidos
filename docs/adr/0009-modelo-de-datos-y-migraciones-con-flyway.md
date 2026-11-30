@@ -43,7 +43,7 @@ de cada tabla y regla está en [modelo-de-datos.md](../modelo-de-datos.md).
   trae la migración de sus tablas, las de Spring Session entran con la primera de `identity`, y una
   migración aplicada no se edita.
 - **Verificación.** Todo test con Testcontainers aplica las migraciones sobre un PostgreSQL vacío.
-  `contextLoads` falla si una entidad no coincide con su tabla, y los tests `@DataJpaTest` de cada
+  Todo `@SpringBootTest` falla si una entidad no coincide con su tabla, y los tests `@DataJpaTest` de cada
   adaptador prueban las restricciones que sostienen una regla del negocio.
 - **Imágenes.** Quedan para su ADR. Son opcionales, así que entran como una columna nullable sin
   cambiar el resto del modelo.

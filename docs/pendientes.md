@@ -5,15 +5,7 @@ Lo que se sabe que falta o que quedó fuera a propósito. Lo que la rúbrica sí
 
 ## Decisiones por confirmar
 
-Cinco ADR están en "Propuesta": el código ya las aplica y falta que el equipo las acepte.
-
-| ADR                                                                       | Qué decide                                                   | Recomendación |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------- |
-| [0010](adr/0010-cambios-de-estado-del-pedido-con-bloqueo-de-fila.md)      | Los cambios de estado de un pedido bloquean su fila          | Aceptar       |
-| [0011](adr/0011-cambios-de-estado-del-restaurante-con-bloqueo-de-fila.md) | Los cambios de estado de un restaurante bloquean su fila     | Aceptar       |
-| [0012](adr/0012-region-fija-para-anunciar.md)                             | Lo que se anuncia sin mover el foco va a una región fija     | Aceptar       |
-| [0013](adr/0013-pruebas-e2e-con-playwright.md)                            | Las pruebas E2E usan Playwright desde una carpeta propia     | Aceptar       |
-| [0014](adr/0014-imagenes-como-direcciones-web.md)                         | Las imágenes de restaurantes y productos son direcciones web | Aceptar       |
+Ninguna ADR está pendiente: las 0010 a 0015 se aceptaron el 2026-11-30.
 
 El índice `orders_restaurant_id_status_idx` sobre `(restaurant_id, status)` está propuesto en
 [modelo-de-datos.md](modelo-de-datos.md) y no se creó. La recomendación es no crearlo todavía: con
@@ -40,13 +32,18 @@ migración nueva y reemplaza al de una columna.
 - **Los nombres del código no son los del enunciado:** PENDIENTE es `PLACED` y COMPLETADO es
   `PICKED_UP`. La interfaz sí usa los del enunciado. La tabla completa está en
   [rubrica.md](rubrica.md#nombres-del-enunciado-y-nombres-del-código).
-- **El dueño ve los pedidos nuevos al recargar la lista.** No hay notificaciones ni actualización en
-  vivo.
-- **No se recupera una contraseña olvidada** ni se edita el perfil de una cuenta.
+- **Los pedidos en vivo necesitan la pestaña abierta.** No hay notificaciones push, y las conexiones
+  viven en la memoria de una sola instancia del backend
+  ([ADR-0015](adr/0015-pedidos-en-vivo-con-server-sent-events.md)).
+- **Una sola pestaña del panel del dueño por ventana.** Cada una abre dos conexiones en vivo y el
+  navegador permite seis por servidor: con tres pestañas la app se queda esperando.
+- **No se recupera una contraseña olvidada.** De la cuenta solo se edita el teléfono del cliente.
 - **Los E2E corren solo en Chrome**, de a uno, y cada corrida tarda unos minutos porque levanta el
   backend y el frontend.
-- **`npm install` en `frontend/` se corre con Node 24 y npm 11.19.1**, las versiones de la CI. Con
-  otra versión, npm puede reescribir el `package-lock.json` y dejarlo distinto del que la CI espera.
+- **Las dependencias se instalan con `npm ci`**, que nunca cambia el `package-lock.json`. `npm install`
+  en `frontend/` se corre solo para agregar o actualizar un paquete, con Node 24 y npm 11.19.1, las
+  versiones de la CI: con otra, npm puede reescribir el lockfile y dejarlo distinto del que la CI
+  espera.
 
 ## Mejoras futuras
 
@@ -96,8 +93,8 @@ La auditoría de todas las pantallas se aplicó en las ramas `feat/tablero-del-d
   verse hasta que llega la respuesta nueva. Se arregla eligiendo el texto según los filtros con que
   se pidió el resultado que se ve.
 - **Dos conexiones en vivo en el tablero del dueño.** El contador de pendientes del header y el
-  tablero abren cada uno su `EventSource` al mismo canal. Con HTTP/2 no importa; con HTTP/1.1, tres
-  pestañas del dueño agotan las conexiones por servidor.
+  tablero abren cada uno su `EventSource` al mismo canal. Lo prolijo es que compartan una. Con HTTP/2
+  no importa.
 - **Buscar también en los productos.** La búsqueda pública mira el nombre del local; buscar platos
   cruza `restaurant` y `catalog` y necesita el módulo de lectura del punto 6 de
   [hacia-produccion.md](hacia-produccion.md).
@@ -116,9 +113,24 @@ El punto 3 de [hacia-produccion.md](hacia-produccion.md) dejó afuera:
   Maps interpreta la dirección como puede ("Calle Sucre 245" existe en varias ciudades).
 - **Motivo "Otro" con texto libre.** La lista tiene tres motivos fijos.
 
+### Después de la revisión de arquitectura (2026-11-30)
+
+`architecture-reviewer` revisó todo lo que no estaba en `main` y se aplicó casi todo. Quedaron afuera:
+
+- **Dobles de prueba en el árbol de la app.** `core/live/fake-event-sources.ts` y
+  `shared/utils/fake-media-query-list.ts` están al lado de lo que simulan y solo los importan los
+  specs, así que no entran en el build. Moverlos a una carpeta propia pide un alias y una regla nueva
+  de ESLint.
+- **La espera fija de los tests de bloqueo.** `OrderLockingTest`, `RestaurantLockingTest` y
+  `AccountLockingTest` esperan medio segundo para comprobar que la segunda transacción está
+  bloqueada. Es parte de las ADR-0010 y 0011.
+- **Suspender una cuenta no corta su canal en vivo abierto.** Sigue recibiendo el id y el estado de
+  sus pedidos hasta que la conexión termina (30 minutos como mucho); cualquier otra petición responde
+  `401`.
+
 ### Otras
 
 - Correr los E2E también en Firefox y WebKit.
 
-Lo que hace falta para salir al mercado (subir imágenes, pedidos en vivo, búsqueda, SEO, seguridad
-de las cuentas y despliegue) está analizado y ordenado en [hacia-produccion.md](hacia-produccion.md).
+Lo que hace falta para salir al mercado (subir imágenes, SEO, seguridad de las cuentas, despliegue y
+lo que queda de la búsqueda) está analizado y ordenado en [hacia-produccion.md](hacia-produccion.md).
